@@ -36,6 +36,7 @@ import com.example.vecinoszaror.ui.components.ContenidoCargando
 import com.example.vecinoszaror.ui.components.FilaFiltros
 import com.example.vecinoszaror.ui.utils.etiqueta
 import com.example.vecinoszaror.viewmodel.FinanzasViewModel
+import com.example.vecinoszaror.viewmodel.IndicadoresViewModel
 
 /** Resumen financiero con el detalle de los pagos recibidos y los gastos. */
 @Composable
@@ -43,9 +44,11 @@ fun FinanzasScreen(
     viewModel: FinanzasViewModel,
     sesion: SesionUsuario,
     onRegistrarPago: () -> Unit,
-    onRegistrarGasto: () -> Unit
+    onRegistrarGasto: () -> Unit,
+    indicadoresViewModel: IndicadoresViewModel
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    val indicadores by indicadoresViewModel.estado.collectAsStateWithLifecycle()
 
     // Si cada sección está desplegada o no, rememberSaveable lo conserva al rotar la pantalla
     var pagosDesplegados by rememberSaveable { mutableStateOf(true) }
@@ -70,6 +73,12 @@ fun FinanzasScreen(
                         totalIngresos = estado.totalIngresos,
                         totalGastos = estado.totalGastos,
                         saldo = estado.saldo
+                    )
+                }
+                item {
+                    TarjetaIndicadores(
+                        indicadores,
+                        onReintentar = indicadoresViewModel::cargar
                     )
                 }
 

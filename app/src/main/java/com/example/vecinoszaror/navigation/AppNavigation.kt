@@ -45,6 +45,7 @@ import com.example.vecinoszaror.viewmodel.EnviarAvisoViewModel
 import com.example.vecinoszaror.viewmodel.FinanzasViewModel
 import com.example.vecinoszaror.viewmodel.GastoViewModel
 import com.example.vecinoszaror.viewmodel.GenerarInformeViewModel
+import com.example.vecinoszaror.viewmodel.IndicadoresViewModel
 import com.example.vecinoszaror.viewmodel.InformesViewModel
 import com.example.vecinoszaror.viewmodel.OlvidoClaveViewModel
 import com.example.vecinoszaror.viewmodel.NavigationViewModel
@@ -84,7 +85,8 @@ fun AppNavigation(
     cambiarClaveViewModel: CambiarClaveViewModel,
     olvidoClaveViewModel: OlvidoClaveViewModel,
     editarPerfilViewModel: EditarPerfilViewModel,
-    tipoPantalla: TipoPantalla
+    tipoPantalla: TipoPantalla,
+    indicadoresViewModel: IndicadoresViewModel
 ) {
     val navController = rememberNavController()
     val sesion = authViewModel.sesion.collectAsStateWithLifecycle().value
@@ -245,7 +247,8 @@ fun AppNavigation(
                             onRegistrarGasto = {
                                 gastoViewModel.reiniciar()
                                 navigationViewModel.irA(Screen.RegistrarGasto)
-                            }
+                            },
+                            indicadoresViewModel = indicadoresViewModel
                         )
                     }
                 }
