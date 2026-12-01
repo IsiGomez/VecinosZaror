@@ -12,7 +12,7 @@ import kotlinx.coroutines.launch
 
 /** Maneja la lista de recintos, activos e inactivos. */
 class RecintosViewModel(
-    recintoRepository: RecintoRepository
+    private val recintoRepository: RecintoRepository
 ) : ViewModel() {
 
     private val _estado = MutableStateFlow(RecintosUiState())
@@ -25,5 +25,15 @@ class RecintosViewModel(
                 _estado.update { it.copy(recintos = lista, cargando = false) }
             }
         }
+        refrescar()
     }
+
+    /** Sincroniza con el microservicio. Si falla se siguen mostrando los datos guardados. */
+    fun refrescar() {
+        viewModelScope.launch {
+            val ok = recintoRepository.sincronizar()
+            _estado.update { it.copy(sinConexion = !ok) }
+        }
+    }
+
 }

@@ -24,4 +24,9 @@ object RetrofitInstance {
     val indicadoresApi: IndicadoresApi by lazy {
         crear("https://cl.dolarapi.com/").create(IndicadoresApi::class.java)
     }
+
+    private const val URL_RECINTOS = "http://192.168.100.50:8080/"
+    val recintosApi: RecintosApi by lazy {
+        crear(URL_RECINTOS).create(RecintosApi::class.java)
+    }
 }

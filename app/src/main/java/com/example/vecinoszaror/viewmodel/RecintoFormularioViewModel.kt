@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.example.vecinoszaror.repository.ResultadoRecinto
 
 /** Maneja la ventana para crear o editar un recinto. */
 class RecintoFormularioViewModel(
@@ -85,38 +86,29 @@ class RecintoFormularioViewModel(
         _estado.update { it.copy(enviando = true) }
         viewModelScope.launch {
             val recintoId = datos.recintoId
-            val guardado = if (recintoId == null) {
-                // Devuelve null si el nombre del recinto ya existe
-                recintoRepository.crear(
-                    Recinto(
-                        nombre = datos.nombre.trim(),
-                        descripcion = datos.descripcion.trim(),
-                        capacidadPersonas = capacidad,
-                        tarifaBase = tarifa
-                    )
-                ) != null
+            val recinto = Recinto(
+                id = recintoId ?: 0,
+                nombre = datos.nombre.trim(),
+                descripcion = datos.descripcion.trim(),
+                capacidadPersonas = capacidad,
+                tarifaBase = tarifa,
+                activo = if (recintoId == null) true else datos.activo
+            )
+            val resultado = if (recintoId == null) {
+                recintoRepository.crear(recinto)
             } else {
-                recintoRepository.editar(
-                    Recinto(
-                        id = recintoId,
-                        nombre = datos.nombre.trim(),
-                        descripcion = datos.descripcion.trim(),
-                        capacidadPersonas = capacidad,
-                        tarifaBase = tarifa,
-                        activo = datos.activo
-                    )
-                )
+                recintoRepository.editar(recinto)
             }
 
-            if (guardado) {
+            if (resultado == ResultadoRecinto.Guardado) {
                 cerrar()
             } else {
-                _estado.update {
-                    it.copy(
-                        enviando = false,
-                        errores = it.errores.copy(general = "No se pudo guardar. Revisa que no exista otro recinto con ese nombre.")
-                    )
+                val mensaje = when (resultado) {
+                    ResultadoRecinto.NombreDuplicado -> "Ya existe un recinto con ese nombre."
+                    ResultadoRecinto.SinConexion -> "Sin conexión con el servidor. Inténtalo de nuevo."
+                    else -> "El servidor no pudo guardar el recinto."
                 }
+                _estado.update { it.copy(enviando = false, errores = it.errores.copy(general = mensaje)) }
             }
         }
     }
