@@ -75,6 +75,9 @@ class ViewModelFactory(private val app: VecinosZarorApp) : ViewModelProvider.Fac
         modelClass.isAssignableFrom(RolesViewModel::class.java) ->
             RolesViewModel(app.rolPermisoRepository) as T
 
+        modelClass.isAssignableFrom(IndicadoresViewModel::class.java) ->
+            IndicadoresViewModel(app.indicadoresRepository) as T
+
         else -> throw IllegalArgumentException("ViewModel desconocido: ${modelClass.name}")
     }
 }

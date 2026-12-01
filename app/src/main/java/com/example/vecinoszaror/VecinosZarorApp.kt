@@ -8,6 +8,8 @@ import com.example.vecinoszaror.repository.RecintoRepository
 import com.example.vecinoszaror.repository.ReservaRepository
 import com.example.vecinoszaror.repository.RolPermisoRepository
 import com.example.vecinoszaror.repository.UsuarioRepository
+import com.example.vecinoszaror.remote.RetrofitInstance
+import com.example.vecinoszaror.repository.IndicadoresRepository
 
 /** Se crean la base de datos y los repositories. */
 class VecinosZarorApp : Application() {
@@ -20,4 +22,5 @@ class VecinosZarorApp : Application() {
     val reservaRepository by lazy { ReservaRepository(database) }
     val finanzasRepository by lazy { FinanzasRepository(database) }
     val notificacionRepository by lazy { NotificacionRepository(database.notificacionDao()) }
+    val indicadoresRepository by lazy { IndicadoresRepository(RetrofitInstance.indicadoresApi) }
 }

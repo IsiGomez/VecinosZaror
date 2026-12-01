@@ -21,6 +21,7 @@ import com.example.vecinoszaror.viewmodel.GenerarInformeViewModel
 import com.example.vecinoszaror.viewmodel.EditarPerfilViewModel
 import com.example.vecinoszaror.viewmodel.EnviarAvisoViewModel
 import com.example.vecinoszaror.viewmodel.GastoViewModel
+import com.example.vecinoszaror.viewmodel.IndicadoresViewModel
 import com.example.vecinoszaror.viewmodel.InformesViewModel
 import com.example.vecinoszaror.viewmodel.OlvidoClaveViewModel
 import com.example.vecinoszaror.viewmodel.NavigationViewModel
@@ -65,6 +66,7 @@ class MainActivity : ComponentActivity() {
                 val olvidoClaveViewModel: OlvidoClaveViewModel = viewModel(factory = factory)
                 val editarPerfilViewModel: EditarPerfilViewModel = viewModel(factory = factory)
                 val tipoPantalla = calculateWindowSizeClass(this).tipoPantalla()
+                val indicadoresViewModel: IndicadoresViewModel = viewModel(factory = factory)
                 AppNavigation(
                     authViewModel, navigationViewModel, reservasViewModel,
                     detalleReservaViewModel,
@@ -72,7 +74,8 @@ class MainActivity : ComponentActivity() {
                     pagoViewModel, gastoViewModel, avisosViewModel, enviarAvisoViewModel, informesViewModel,
                     generarInformeViewModel, usuariosViewModel,
                     usuarioFormularioViewModel, recintosViewModel, recintoFormularioViewModel,
-                    rolesViewModel, cambiarClaveViewModel, olvidoClaveViewModel, editarPerfilViewModel, tipoPantalla
+                    rolesViewModel, cambiarClaveViewModel, olvidoClaveViewModel, editarPerfilViewModel, tipoPantalla,
+                    indicadoresViewModel
                 )
             }
         }
