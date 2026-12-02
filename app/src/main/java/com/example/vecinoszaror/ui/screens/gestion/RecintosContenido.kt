@@ -21,6 +21,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -53,6 +54,20 @@ fun RecintosContenido(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                if (estado.sinConexion) {
+                    item {
+                        Tarjeta(modifier = Modifier.fillMaxWidth()) {
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                Text(
+                                    "Sin conexión con el servidor. Mostrando los datos guardados.",
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                                TextButton(onClick = viewModel::refrescar) { Text("Reintentar") }
+                            }
+                        }
+                    }
+                }
+
                 item {
                     Button(onClick = formularioViewModel::nuevo) { Text("Nuevo recinto") }
                 }

@@ -18,7 +18,9 @@ class VecinosZarorApp : Application() {
 
     val rolPermisoRepository by lazy { RolPermisoRepository(database.rolDao(), database.permisoDao()) }
     val usuarioRepository by lazy { UsuarioRepository(database.usuarioDao()) }
-    val recintoRepository by lazy { RecintoRepository(database.recintoDao()) }
+    val recintoRepository by lazy {
+        RecintoRepository(database.recintoDao(), RetrofitInstance.recintosApi)
+    }
     val reservaRepository by lazy { ReservaRepository(database) }
     val finanzasRepository by lazy { FinanzasRepository(database) }
     val notificacionRepository by lazy { NotificacionRepository(database.notificacionDao()) }
