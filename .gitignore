@@ -16,3 +16,6 @@
 local.properties
 recintos-service/target/
 recintos-service/data/
+keystore.properties
+*.jks
+*.keystore
