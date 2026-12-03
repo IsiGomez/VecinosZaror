@@ -58,6 +58,9 @@ Los permisos se guardan en la base de datos y se asignan a cada rol, por lo que 
 | Navegación | Navigation Compose |
 | Imágenes | Coil |
 | Android | `minSdk` 24 · `targetSdk` 37 |
+| Red | Retrofit, OkHttp y Gson |
+| Microservicio | Spring Boot 4.. (Java 25), Spring Data JPA y H2, en `recintos-service/` |
+| Pruebas | Kotest, MockK, JUnit 5 y Compose UI Test |
 
 ## Arquitectura
 
@@ -121,3 +124,35 @@ Recintos de ejemplo: Salón Multiuso (80 personas), Sala de Reuniones (20) y Pat
 
 ## Prototipo (MVP Inicial)
 ![Prototipo (MVP Inicial)](docs/MVP_VecinosZaror.svg)
+
+## Integración con servicios externos
+
+- **API externa:** cotizaciones del dólar y el euro desde `cl.dolarapi.com`, en la pantalla de Finanzas.
+- **Microservicio:** `recintos-service/` (Spring Boot) gestiona los recintos con un CRUD REST. La app lo consume con Retrofit y guarda una copia en Room para seguir funcionando sin conexión.
+
+Detalle de la arquitectura, los endpoints, las pruebas y la generación del APK en [docs/DOCUMENTACION_TECNICA.md](docs/DOCUMENTACION_TECNICA.md).
+
+### Cómo ejecutar el microservicio
+
+```bash
+cd recintos-service
+.\mvnw spring-boot:run
+```
+
+Queda disponible en `http://localhost:8080/api/recintos`. La app apunta a la IP del PC dentro de la red (`RetrofitInstance.kt` y `network_security_config.xml`). Si cambia la IP, hay que actualizarla en ambos archivos y volver a compilar.
+
+## Pruebas y entrega
+
+```bash
+./gradlew testDebugUnitTest            # pruebas de lógica (Kotest + MockK)
+./gradlew connectedDebugAndroidTest    # pruebas de interfaz (Compose UI Test, requiere dispositivo)
+./gradlew assembleRelease              # APK firmado (requiere keystore.properties)
+```
+
+Estructura del `keystore.properties`
+```bash
+storeFile=...
+storePassword=....
+keyAlias=...
+keyPassword=...
+```
