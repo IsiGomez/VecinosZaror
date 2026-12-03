@@ -1,11 +1,16 @@
 package com.example.vecinoszaror.model
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-/** `comprobanteUri` guarda la ruta/URI de la foto. */
+/**
+ * `comprobanteUri` guarda la ruta/URI de la foto.
+ * Un pago nunca se borra: si la reserva se rechaza o cancela queda marcado como `devuelto`
+ * (con su `fechaDevolucion`) y deja de contar en los ingresos.
+ */
 @Entity(
     tableName = "pago",
     foreignKeys = [
@@ -37,5 +42,7 @@ data class Pago(
     val fechaPago: Long = System.currentTimeMillis(),
     val comprobanteUri: String? = null,
     val observacion: String? = null,
-    val registradoPorId: Long
+    val registradoPorId: Long,
+    @ColumnInfo(defaultValue = "0") val devuelto: Boolean = false,
+    val fechaDevolucion: Long? = null
 )

@@ -213,6 +213,9 @@ private fun TarjetaPago(estado: DetalleReservaUiState) {
         ) {
             Text("Pago", style = MaterialTheme.typography.titleMedium)
             FilaDato("Estado", estado.estadoPago.etiqueta())
+            if (estado.devuelto > 0) {
+                FilaDato("Devuelto", formatearMonto(estado.devuelto))
+            }
             if (estado.estadoPago != EstadoPago.NO_APLICA) {
                 FilaDato("Total", formatearMonto(total))
                 if (estado.estadoPago != EstadoPago.SIN_COSTO) {

@@ -147,6 +147,7 @@ private fun TarjetaAviso(aviso: Notificacion, onClick: () -> Unit, modifier: Mod
 private fun colorDeAviso(tipo: TipoNotificacion): Color = when (tipo) {
     TipoNotificacion.RESERVA_CONFIRMADA,
     TipoNotificacion.PAGO_REGISTRADO,
+    TipoNotificacion.PAGO_DEVUELTO,
     TipoNotificacion.INFORME_PUBLICADO -> MaterialTheme.colorScheme.primary
     TipoNotificacion.RESERVA_RECHAZADA -> MaterialTheme.colorScheme.error
     TipoNotificacion.RESERVA_CANCELADA -> MaterialTheme.colorScheme.outline

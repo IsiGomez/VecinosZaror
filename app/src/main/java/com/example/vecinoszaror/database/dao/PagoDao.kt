@@ -21,9 +21,17 @@ interface PagoDao {
     @Query("SELECT * FROM pago WHERE reservaId = :reservaId ORDER BY fechaPago DESC")
     fun observarPorReserva(reservaId: Long): Flow<List<Pago>>
 
-    @Query("SELECT COALESCE(SUM(monto), 0) FROM pago WHERE fechaPago BETWEEN :desde AND :hasta")
+    /** Pagos de la reserva que siguen contando (no devueltos). */
+    @Query("SELECT * FROM pago WHERE reservaId = :reservaId AND devuelto = 0")
+    suspend fun obtenerVigentesDeReserva(reservaId: Long): List<Pago>
+
+    /** Marca como devueltos todos los pagos vigentes de la reserva. */
+    @Query("UPDATE pago SET devuelto = 1, fechaDevolucion = :fecha WHERE reservaId = :reservaId AND devuelto = 0")
+    suspend fun marcarDevueltosDeReserva(reservaId: Long, fecha: Long)
+
+    @Query("SELECT COALESCE(SUM(monto), 0) FROM pago WHERE devuelto = 0 AND fechaPago BETWEEN :desde AND :hasta")
     suspend fun totalIngresos(desde: Long, hasta: Long): Long
 
-    @Query("SELECT COALESCE(SUM(monto), 0) FROM pago")
+    @Query("SELECT COALESCE(SUM(monto), 0) FROM pago WHERE devuelto = 0")
     fun observarTotalIngresos(): Flow<Long>
 }

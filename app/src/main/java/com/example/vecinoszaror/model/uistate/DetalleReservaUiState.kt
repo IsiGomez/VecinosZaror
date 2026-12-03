@@ -10,6 +10,8 @@ data class DetalleReservaUiState(
     val detalle: ReservaConDetalle? = null,
     /** Suma de los pagos registrados para esta reserva. */
     val pagado: Long = 0,
+    /** Suma de los pagos que se devolvieron por rechazo o cancelación. */
+    val devuelto: Long = 0,
     /** Nombre de quien confirmó/rechazó/canceló la reserva. */
     val gestionadaPor: String? = null,
     /** El rol puede cancelarla y su estado lo permite. */

@@ -46,8 +46,10 @@ class DetalleReservaViewModel(
             combine(
                 reservaRepository.observarDetalle(reservaId),
                 finanzasRepository.observarPagosDeReserva(reservaId)
-            ) { detalle, pagos -> detalle to pagos.sumOf { it.monto } }
-                .collect { (detalle, pagado) ->
+            ) { detalle, pagos ->
+                Triple(detalle, pagos.filter { !it.devuelto }.sumOf { it.monto }, pagos.filter { it.devuelto }.sumOf { it.monto })
+            }
+                .collect { (detalle, pagado, devuelto) ->
                     val visible = detalle?.takeIf {
                         puedeVerTodas || it.reserva.usuarioId == sesion.usuario.id
                     }
@@ -62,6 +64,7 @@ class DetalleReservaViewModel(
                     _estado.value = DetalleReservaUiState(
                         detalle = visible,
                         pagado = pagado,
+                        devuelto = devuelto,
                         gestionadaPor = gestionadaPor,
                         // Recalcula con cada cambio, así el botón desaparece apenas se cancela
                         puedeCancelar = reserva != null && vigente && sesion.puedeCancelar(reserva),

@@ -6,6 +6,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -24,11 +25,20 @@ fun FilaPago(pago: Pago, nombreRecinto: String?) {
         headlineContent = {
             Text(if (nombreRecinto != null) "$nombreRecinto · reserva #${pago.reservaId}" else "Reserva #${pago.reservaId}")
         },
-        supportingContent = { Text("${formatearFechaHora(pago.fechaPago)} · ${pago.metodo.etiqueta()}") },
+        supportingContent = {
+            val base = "${formatearFechaHora(pago.fechaPago)} · ${pago.metodo.etiqueta()}"
+            Text(if (pago.devuelto) "$base · Devuelto" else base)
+        },
         leadingContent = if (comprobante != null) {
             { MiniaturaComprobante(comprobante) }
         } else null,
-        trailingContent = { Text(formatearMonto(pago.monto), style = MaterialTheme.typography.titleSmall) }
+        trailingContent = {
+            Text(
+                formatearMonto(pago.monto),
+                style = MaterialTheme.typography.titleSmall,
+                textDecoration = if (pago.devuelto) TextDecoration.LineThrough else null
+            )
+        }
     )
 }
 

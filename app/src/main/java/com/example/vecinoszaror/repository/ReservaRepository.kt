@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import com.example.vecinoszaror.database.AppDatabase
 import com.example.vecinoszaror.model.EstadoReserva
 import com.example.vecinoszaror.model.Notificacion
+import com.example.vecinoszaror.model.Permisos
 import com.example.vecinoszaror.model.Reserva
 import com.example.vecinoszaror.model.ReservaConDetalle
 import com.example.vecinoszaror.model.TipoNotificacion
@@ -14,6 +15,8 @@ class ReservaRepository(private val db: AppDatabase) {
     private val reservaDao = db.reservaDao()
     private val recintoDao = db.recintoDao()
     private val notificacionDao = db.notificacionDao()
+    private val pagoDao = db.pagoDao()
+    private val usuarioDao = db.usuarioDao()
 
     fun observarTodas(): Flow<List<ReservaConDetalle>> = reservaDao.observarTodas()
 
@@ -79,6 +82,7 @@ class ReservaRepository(private val db: AppDatabase) {
                 reservaId = reservaId
             )
         )
+        if (!aceptar) devolverPagos(reserva, "rechazada")
         true
     }
 
@@ -105,6 +109,42 @@ class ReservaRepository(private val db: AppDatabase) {
                 )
             )
         }
+        devolverPagos(reserva, "cancelada")
         true
+    }
+
+    /**
+     * Si la reserva ya tenía pagos, los marca como devueltos (dejan de contar en finanzas),
+     * avisa al vecino y avisa a Tesorería.
+     */
+    private suspend fun devolverPagos(reserva: Reserva, motivo: String) {
+        val pagos = pagoDao.obtenerVigentesDeReserva(reserva.id)
+        if (pagos.isEmpty()) return
+        val total = pagos.sumOf { it.monto }
+        pagoDao.marcarDevueltosDeReserva(reserva.id, System.currentTimeMillis())
+
+        val aviso = mutableListOf(
+            Notificacion(
+                usuarioId = reserva.usuarioId,
+                tipo = TipoNotificacion.PAGO_DEVUELTO,
+                titulo = "Pago devuelto",
+                mensaje = "Tu reserva #${reserva.id} fue $motivo, por lo que se te devuelve el pago de $$total.",
+                reservaId = reserva.id
+            )
+        )
+        val vecino = usuarioDao.obtenerPorId(reserva.usuarioId)
+        val nombreVecino = vecino?.let { "${it.nombre} ${it.apellido}" } ?: "el vecino"
+        usuarioDao.obtenerActivosConPermiso(Permisos.PAGO_REGISTRAR)
+            .filter { it.id != reserva.usuarioId }
+            .forEach {
+                aviso += Notificacion(
+                    usuarioId = it.id,
+                    tipo = TipoNotificacion.PAGO_DEVUELTO,
+                    titulo = "Pago devuelto",
+                    mensaje = "La reserva #${reserva.id} fue $motivo: se devuelve $$total a $nombreVecino.",
+                    reservaId = reserva.id
+                )
+            }
+        notificacionDao.insertarTodas(aviso)
     }
 }
