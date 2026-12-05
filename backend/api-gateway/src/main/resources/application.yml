@@ -1,0 +1,59 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          routes:
+
+            - id: auth
+              uri: lb://usuarios-service
+              predicates:
+                - Path=/api/auth/**
+
+            - id: usuarios
+              uri: lb://usuarios-service
+              predicates:
+                - Path=/api/usuarios/**,/api/roles/**,/api/permisos/**
+              filters:
+                - jwtFilter
+
+            - id: recintos
+              uri: lb://recintos-service
+              predicates:
+                - Path=/api/recintos/**
+              filters:
+                - jwtFilter
+
+            - id: reservas
+              uri: lb://reservas-service
+              predicates:
+                - Path=/api/reservas/**
+              filters:
+                - jwtFilter
+
+            - id: finanzas
+              uri: lb://finanzas-service
+              predicates:
+                - Path=/api/pagos/**,/api/gastos/**,/api/informes/**
+              filters:
+                - jwtFilter
+
+            - id: notificaciones
+              uri: lb://notificaciones-service
+              predicates:
+                - Path=/api/notificaciones/**
+              filters:
+                - jwtFilter
+
+app:
+  jwt:
+    secret: ${JWT_SECRET}
