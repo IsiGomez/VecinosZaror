@@ -17,6 +17,8 @@ import org.springframework.web.servlet.function.ServerRequest;
 import org.springframework.web.servlet.function.ServerResponse;
 
 import javax.crypto.SecretKey;
+import java.util.Collection;
+import java.util.stream.Collectors;
 
 @Component
 public class JwtWebMvcFilter implements HandlerFilterFunction<ServerResponse, ServerResponse> {
@@ -27,6 +29,7 @@ public class JwtWebMvcFilter implements HandlerFilterFunction<ServerResponse, Se
     private static final String HEADER_USER_ID = "X-User-Id";
     private static final String HEADER_USER_NAME = "X-User-Name";
     private static final String HEADER_USER_ROL = "X-User-Rol";
+    private static final String HEADER_USER_PERMISOS = "X-User-Permisos";
 
     @Value("${app.jwt.secret}")
     private String secretKey;
@@ -58,6 +61,7 @@ public class JwtWebMvcFilter implements HandlerFilterFunction<ServerResponse, Se
             String userName = valueOrEmpty(claims.getSubject());
             String userId = valueOrEmpty(claims.get("userId"));
             String rol = valueOrEmpty(claims.get("rol"));
+            String permisos = permisosComoTexto(claims.get("permisos"));
 
             logger.info("Token válido para {} (usuario: {}, rol: {})", path, userName, rol);
 
@@ -66,6 +70,7 @@ public class JwtWebMvcFilter implements HandlerFilterFunction<ServerResponse, Se
                         headers.set(HEADER_USER_NAME, userName);
                         headers.set(HEADER_USER_ID, userId);
                         headers.set(HEADER_USER_ROL, rol);
+                        headers.set(HEADER_USER_PERMISOS, permisos);
                     })
                     .build();
 
@@ -74,6 +79,13 @@ public class JwtWebMvcFilter implements HandlerFilterFunction<ServerResponse, Se
             logger.warn("Token inválido para {}: {}", path, e.getMessage());
             return ServerResponse.status(HttpStatus.UNAUTHORIZED).build();
         }
+    }
+
+    private static String permisosComoTexto(Object claim) {
+        if (claim instanceof Collection<?> permisos) {
+            return permisos.stream().map(String::valueOf).collect(Collectors.joining(","));
+        }
+        return valueOrEmpty(claim);
     }
 
     private static String valueOrEmpty(Object value) {
