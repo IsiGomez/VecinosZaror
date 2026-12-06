@@ -1,9 +1,10 @@
 package cl.zaror.recintos.model;
 
-import jakarta.persistence.*;
-import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -11,24 +12,23 @@ import lombok.Setter;
 
 @Entity
 @Table(name = "recinto")
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor
+@Getter             @Setter
+@AllArgsConstructor @NoArgsConstructor
 public class Recinto {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotBlank(message = "El nombre es obligatorio")
-    @Column(nullable = false, unique = true)
     private String nombre;
 
-    private String descripcion = "";
+    private String descripcion;
 
-    @NotNull @Min(value = 1, message = "La capacidad debe ser mayor a 0")
     private Integer capacidadPersonas;
 
-    @NotNull @Min(value = 0, message = "La tarifa no puede ser negativa")
+    /** Tarifa de arriendo en pesos chilenos. */
     private Long tarifaBase;
 
-    private Boolean activo = true;
+    private Boolean activo;
+
 }
