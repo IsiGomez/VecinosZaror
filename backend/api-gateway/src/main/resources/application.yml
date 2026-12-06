@@ -26,6 +26,20 @@ spring:
               filters:
                 - jwtFilter
 
+            - id: usuarios-swagger-ui
+              uri: lb://usuarios-service
+              predicates:
+                - Path=/usuarios/swagger-ui/**
+              filters:
+                - StripPrefix=1
+
+            - id: usuarios-api-docs
+              uri: lb://usuarios-service
+              predicates:
+                - Path=/usuarios/v3/api-docs/**
+              filters:
+                - StripPrefix=1
+
             - id: recintos
               uri: lb://recintos-service
               predicates:
