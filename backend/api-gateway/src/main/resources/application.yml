@@ -47,6 +47,20 @@ spring:
               filters:
                 - jwtFilter
 
+            - id: recintos-swagger-ui
+              uri: lb://recintos-service
+              predicates:
+                - Path=/recintos/swagger-ui/**
+              filters:
+                - StripPrefix=1
+
+            - id: recintos-api-docs
+              uri: lb://recintos-service
+              predicates:
+                - Path=/recintos/v3/api-docs/**
+              filters:
+                - StripPrefix=1
+
             - id: reservas
               uri: lb://reservas-service
               predicates:
