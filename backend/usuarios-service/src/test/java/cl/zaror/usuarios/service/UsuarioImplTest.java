@@ -3,6 +3,7 @@ package cl.zaror.usuarios.service;
 import cl.zaror.usuarios.dto.request.CambiarClaveRequestDto;
 import cl.zaror.usuarios.dto.request.UsuarioCrearRequestDto;
 import cl.zaror.usuarios.dto.response.UsuarioResponseDto;
+import cl.zaror.usuarios.dto.response.UsuarioResumenDto;
 import cl.zaror.usuarios.exception.ApiException;
 import cl.zaror.usuarios.mapper.UsuarioMapper;
 import cl.zaror.usuarios.model.Rol;
@@ -21,6 +22,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -28,6 +30,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -126,6 +129,23 @@ class UsuarioImplTest {
         assertThatThrownBy(() -> usuarioService.obtener(99L))
                 .isInstanceOfSatisfying(ApiException.class,
                         e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
+    }
+
+    @Test
+    void obtenerResumenes_sinIds_devuelveListaVaciaSinConsultar() {
+        assertThat(usuarioService.obtenerResumenes(List.of())).isEmpty();
+        assertThat(usuarioService.obtenerResumenes(null)).isEmpty();
+        verifyNoInteractions(usuarioRepository);
+    }
+
+    @Test
+    void obtenerResumenes_conIds_usaUnaSolaConsulta() {
+        Usuario usuario = new Usuario(7L, "Ana", "Pérez", "ana@zaror.test", null, "hash", rol, true, 0L);
+        UsuarioResumenDto resumen = new UsuarioResumenDto(7L, "Ana", "Pérez", "VECINO");
+        when(usuarioRepository.findAllById(List.of(7L))).thenReturn(List.of(usuario));
+        when(usuarioMapper.toResumenList(List.of(usuario))).thenReturn(List.of(resumen));
+
+        assertThat(usuarioService.obtenerResumenes(List.of(7L))).containsExactly(resumen);
     }
 
 }

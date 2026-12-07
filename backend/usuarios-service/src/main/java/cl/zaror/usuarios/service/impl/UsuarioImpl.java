@@ -60,6 +60,15 @@ public class UsuarioImpl implements UsuarioService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<UsuarioResumenDto> obtenerResumenes(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+        return usuarioMapper.toResumenList(usuarioRepository.findAllById(ids));
+    }
+
+    @Override
     @Transactional
     public UsuarioResponseDto crear(UsuarioCrearRequestDto dto) {
         String email = normalizarEmail(dto.getEmail());
@@ -124,7 +133,7 @@ public class UsuarioImpl implements UsuarioService {
         usuarioRepository.save(usuario);
     }
 
-    // ------------------------------------------------------------------ auxiliares
+    // Auxiliares
 
     private List<Usuario> buscar(List<String> roles, String permiso, boolean soloActivos) {
         boolean filtraPorRol = roles != null && !roles.isEmpty();

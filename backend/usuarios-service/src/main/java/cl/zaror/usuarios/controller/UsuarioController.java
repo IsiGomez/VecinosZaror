@@ -71,6 +71,13 @@ public class UsuarioController {
         return usuarioService.obtenerResumen(id);
     }
 
+    @GetMapping("/resumenes")
+    @Operation(summary = "Datos mínimos de varios usuarios",
+            description = "Lo usa reservas-service para armar listas sin una llamada por usuario")
+    public List<UsuarioResumenDto> resumenes(@RequestParam(required = false) List<Long> ids) {
+        return usuarioService.obtenerResumenes(ids);
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @RequierePermiso(Permisos.USUARIO_GESTIONAR)

@@ -14,6 +14,7 @@ headers `X-User-Id`, `X-User-Name`, `X-User-Rol` y `X-User-Permisos` que pone el
 | GET | `/api/usuarios/ids?rol=&permiso=` | Autenticado (solo ids de activos) |
 | GET | `/api/usuarios/{id}` | El propio usuario o `USUARIO_GESTIONAR` |
 | GET | `/api/usuarios/{id}/resumen` | Autenticado |
+| GET | `/api/usuarios/resumenes?ids=1&ids=2` | Autenticado (varios resúmenes en una consulta) |
 | POST | `/api/usuarios` | `USUARIO_GESTIONAR` |
 | PUT | `/api/usuarios/{id}` | `USUARIO_GESTIONAR` |
 | PUT | `/api/usuarios/{id}/perfil` | Solo el propio usuario |

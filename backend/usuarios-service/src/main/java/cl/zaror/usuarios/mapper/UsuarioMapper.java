@@ -20,4 +20,6 @@ public interface UsuarioMapper {
     @Mapping(target = "rolNombre", source = "rol.nombre")
     UsuarioResumenDto toResumen(Usuario usuario);
 
+    List<UsuarioResumenDto> toResumenList(List<Usuario> usuarios);
+
 }

@@ -20,6 +20,8 @@ public interface UsuarioService {
 
     UsuarioResumenDto obtenerResumen(Long id);
 
+    List<UsuarioResumenDto> obtenerResumenes(List<Long> ids);
+
     UsuarioResponseDto crear(UsuarioCrearRequestDto dto);
 
     UsuarioResponseDto editar(Long id, UsuarioEditarRequestDto dto);
