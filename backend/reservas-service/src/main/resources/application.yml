@@ -1,0 +1,42 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: reservas-service
+
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+    open-in-view: false
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:
+            connect-timeout: 3000
+            read-timeout: 5000
+
+integraciones:
+  finanzas:
+    habilitada: ${INTEGRACION_FINANZAS:false}
+  notificaciones:
+    habilitada: ${INTEGRACION_NOTIFICACIONES:false}
+
+springdoc:
+  swagger-ui:
+    url: /reservas/v3/api-docs
+    config-url: /reservas/v3/api-docs/swagger-config
+    disable-swagger-default-url: true
