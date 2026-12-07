@@ -68,6 +68,20 @@ spring:
               filters:
                 - jwtFilter
 
+            - id: reservas-swagger-ui
+              uri: lb://reservas-service
+              predicates:
+                - Path=/reservas/swagger-ui/**
+              filters:
+                - StripPrefix=1
+
+            - id: reservas-api-docs
+              uri: lb://reservas-service
+              predicates:
+                - Path=/reservas/v3/api-docs/**
+              filters:
+                - StripPrefix=1
+
             - id: finanzas
               uri: lb://finanzas-service
               predicates:
