@@ -21,7 +21,7 @@ headers `X-User-Id`, `X-User-Name`, `X-User-Rol` y `X-User-Permisos` que pone el
 | GET | `/api/roles`, `/api/roles/{id}`, `/api/permisos` | Autenticado |
 | PUT / DELETE | `/api/roles/{rolId}/permisos/{permisoId}` | `ROL_PERMISO_GESTIONAR` |
 
-Swagger: `http://localhost:8081/swagger-ui.html`
+Swagger: `http://localhost:8080/usuarios/swagger-ui/index.html`
 
 ## Probar
 POST http://localhost:8080/api/auth/login
