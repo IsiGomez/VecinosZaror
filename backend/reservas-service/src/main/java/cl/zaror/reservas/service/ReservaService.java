@@ -28,4 +28,6 @@ public interface ReservaService {
     /** Para otros servicios. */
     ReservaInternaDto obtenerInterna(Long id);
 
+    List<ReservaInternaDto> obtenerInternas(List<Long> ids);
+
 }

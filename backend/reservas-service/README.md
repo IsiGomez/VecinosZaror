@@ -17,7 +17,7 @@ después de validar el token, y no debe publicarse directo.
 | PUT | `/api/reservas/{id}/confirmar` | `RESERVA_GESTIONAR` |
 | PUT | `/api/reservas/{id}/rechazar` | `RESERVA_GESTIONAR` |
 | PUT | `/api/reservas/{id}/cancelar` | Su dueño (`RESERVA_CANCELAR_PROPIA`) o `RESERVA_GESTIONAR` |
-| GET | `/internal/reservas/{id}` | Solo servicio a servicio (finanzas). El gateway no lo expone |
+| GET | `/internal/reservas/{id}`, `/internal/reservas?ids=1&ids=2` | Solo servicio a servicio (finanzas). El gateway no lo expone |
 
 Las fechas van en milisegundos (epoch). `confirmar`, `rechazar` y `cancelar` aceptan un body
 opcional de `{ "observacion": "..." }`.
@@ -62,5 +62,5 @@ Si usuarios o recintos no responden al armar un listado, las reservas se entrega
 | Variable | Uso |
 |---|---|
 | `DB_USERNAME`, `DB_PASSWORD` | Credenciales de MySQL (perfil `dev` por defecto: `root` sin clave) |
-| `INTEGRACION_FINANZAS` | `true` cuando finanzas-service ya existe (por defecto `false`: no devuelve pagos) |
+| `INTEGRACION_FINANZAS` | `true` para devolver los pagos al rechazar o cancelar (finanzas-service ya existe, en el compose va en `true`). Por defecto `false` |
 | `INTEGRACION_NOTIFICACIONES` | `true` cuando notificaciones-service ya existe (por defecto `false`: no envía avisos) |

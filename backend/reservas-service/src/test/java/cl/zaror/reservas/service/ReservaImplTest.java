@@ -27,6 +27,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.PlatformTransactionManager;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -303,6 +304,24 @@ class ReservaImplTest {
     void ocupacion_conRangoInvertido_lanza400() {
         assertThatThrownBy(() -> reservaService.ocupacion(2L, FIN, INICIO))
                 .satisfies(e -> assertEstado(e, HttpStatus.BAD_REQUEST));
+        verifyNoInteractions(reservaRepository);
+    }
+
+    @Test
+    void obtenerInternas_devuelveLosDatosMinimosDeLasReservas() {
+        when(reservaRepository.findAllById(List.of(1L))).thenReturn(List.of(reserva(EstadoReserva.CONFIRMADA)));
+
+        assertThat(reservaService.obtenerInternas(List.of(1L))).singleElement().satisfies(r -> {
+            assertThat(r.getEstado()).isEqualTo(EstadoReserva.CONFIRMADA);
+            assertThat(r.getMontoTotal()).isEqualTo(45_000L);
+            assertThat(r.getUsuarioId()).isEqualTo(7L);
+        });
+    }
+
+    @Test
+    void obtenerInternas_sinIds_noConsultaNada() {
+        assertThat(reservaService.obtenerInternas(List.of())).isEmpty();
+        assertThat(reservaService.obtenerInternas(null)).isEmpty();
         verifyNoInteractions(reservaRepository);
     }
 

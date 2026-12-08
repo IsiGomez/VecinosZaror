@@ -144,6 +144,14 @@ public class ReservaImpl implements ReservaService {
         return reservaMapper.toInternaDto(buscar(id));
     }
 
+    @Override
+    public List<ReservaInternaDto> obtenerInternas(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+        return reservaMapper.toInternaDtoList(reservaRepository.findAllById(ids));
+    }
+
     // confirmar / rechazar / cancelar
 
     @Override

@@ -6,6 +6,8 @@ import cl.zaror.reservas.model.Reserva;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
+import java.util.List;
+
 @Mapper(componentModel = "spring")
 public interface ReservaMapper {
 
@@ -14,5 +16,7 @@ public interface ReservaMapper {
     ReservaResponseDto toDto(Reserva reserva);
 
     ReservaInternaDto toInternaDto(Reserva reserva);
+
+    List<ReservaInternaDto> toInternaDtoList(List<Reserva> reservas);
 
 }
