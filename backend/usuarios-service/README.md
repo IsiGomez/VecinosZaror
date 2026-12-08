@@ -21,6 +21,7 @@ headers `X-User-Id`, `X-User-Name`, `X-User-Rol` y `X-User-Permisos` que pone el
 | PUT | `/api/usuarios/{id}/clave` | Solo el propio usuario |
 | GET | `/api/roles`, `/api/roles/{id}`, `/api/permisos` | Autenticado |
 | PUT / DELETE | `/api/roles/{rolId}/permisos/{permisoId}` | `ROL_PERMISO_GESTIONAR` |
+| GET | `/internal/usuarios/ids`, `/internal/usuarios/{id}/resumen` | Solo servicio a servicio (finanzas, notificaciones). El gateway no lo expone |
 
 Swagger: `http://localhost:8080/usuarios/swagger-ui/index.html`
 
