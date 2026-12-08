@@ -8,6 +8,11 @@ spring:
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:dev}
 
+  # El gateway no interpreta los multipart (comprobantes): los reenvía tal cual al servicio de destino
+  servlet:
+    multipart:
+      enabled: false
+
   cloud:
     gateway:
       server:
