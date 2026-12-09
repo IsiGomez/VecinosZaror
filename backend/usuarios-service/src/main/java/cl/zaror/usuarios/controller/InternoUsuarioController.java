@@ -1,5 +1,6 @@
 package cl.zaror.usuarios.controller;
 
+import cl.zaror.usuarios.dto.response.UsuarioContactoDto;
 import cl.zaror.usuarios.dto.response.UsuarioResumenDto;
 import cl.zaror.usuarios.service.UsuarioService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -27,6 +28,13 @@ public class InternoUsuarioController {
     public List<Long> ids(@RequestParam(required = false) List<String> rol,
                           @RequestParam(required = false) String permiso) {
         return usuarioService.idsActivos(rol, permiso);
+    }
+
+    @GetMapping("/por-email")
+    @Operation(summary = "Buscar un usuario por correo",
+            description = "404 si no existe. Lo usa notificaciones-service para el aviso de 'olvidé mi clave'")
+    public UsuarioContactoDto porEmail(@RequestParam String email) {
+        return usuarioService.buscarContactoPorEmail(email);
     }
 
     @GetMapping("/{id}/resumen")

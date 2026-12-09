@@ -1,5 +1,6 @@
 package cl.zaror.usuarios.mapper;
 
+import cl.zaror.usuarios.dto.response.UsuarioContactoDto;
 import cl.zaror.usuarios.dto.response.UsuarioResponseDto;
 import cl.zaror.usuarios.dto.response.UsuarioResumenDto;
 import cl.zaror.usuarios.model.Usuario;
@@ -21,5 +22,7 @@ public interface UsuarioMapper {
     UsuarioResumenDto toResumen(Usuario usuario);
 
     List<UsuarioResumenDto> toResumenList(List<Usuario> usuarios);
+
+    UsuarioContactoDto toContacto(Usuario usuario);
 
 }

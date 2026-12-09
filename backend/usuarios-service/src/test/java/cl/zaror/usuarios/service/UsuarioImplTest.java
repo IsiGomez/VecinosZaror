@@ -2,6 +2,7 @@ package cl.zaror.usuarios.service;
 
 import cl.zaror.usuarios.dto.request.CambiarClaveRequestDto;
 import cl.zaror.usuarios.dto.request.UsuarioCrearRequestDto;
+import cl.zaror.usuarios.dto.response.UsuarioContactoDto;
 import cl.zaror.usuarios.dto.response.UsuarioResponseDto;
 import cl.zaror.usuarios.dto.response.UsuarioResumenDto;
 import cl.zaror.usuarios.exception.ApiException;
@@ -146,6 +147,25 @@ class UsuarioImplTest {
         when(usuarioMapper.toResumenList(List.of(usuario))).thenReturn(List.of(resumen));
 
         assertThat(usuarioService.obtenerResumenes(List.of(7L))).containsExactly(resumen);
+    }
+
+    @Test
+    void buscarContactoPorEmail_devuelveElUsuarioSinImportarEspaciosNiMayusculas() {
+        Usuario usuario = new Usuario(7L, "Ana", "Pérez", "ana@zaror.test", null, "hash", rol, true, 0L);
+        UsuarioContactoDto contacto = new UsuarioContactoDto(7L, "Ana", "Pérez", "ana@zaror.test", true);
+        when(usuarioRepository.findByEmailIgnoreCase("Ana@Zaror.test")).thenReturn(Optional.of(usuario));
+        when(usuarioMapper.toContacto(usuario)).thenReturn(contacto);
+
+        assertThat(usuarioService.buscarContactoPorEmail("  Ana@Zaror.test ")).isSameAs(contacto);
+    }
+
+    @Test
+    void buscarContactoPorEmail_inexistente_lanza404() {
+        when(usuarioRepository.findByEmailIgnoreCase("nadie@zaror.test")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> usuarioService.buscarContactoPorEmail("nadie@zaror.test"))
+                .isInstanceOfSatisfying(ApiException.class,
+                        e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
     }
 
 }

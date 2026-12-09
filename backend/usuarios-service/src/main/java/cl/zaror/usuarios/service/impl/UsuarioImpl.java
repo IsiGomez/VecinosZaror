@@ -4,6 +4,7 @@ import cl.zaror.usuarios.dto.request.CambiarClaveRequestDto;
 import cl.zaror.usuarios.dto.request.PerfilRequestDto;
 import cl.zaror.usuarios.dto.request.UsuarioCrearRequestDto;
 import cl.zaror.usuarios.dto.request.UsuarioEditarRequestDto;
+import cl.zaror.usuarios.dto.response.UsuarioContactoDto;
 import cl.zaror.usuarios.dto.response.UsuarioResponseDto;
 import cl.zaror.usuarios.dto.response.UsuarioResumenDto;
 import cl.zaror.usuarios.exception.ApiException;
@@ -57,6 +58,14 @@ public class UsuarioImpl implements UsuarioService {
     @Transactional(readOnly = true)
     public UsuarioResumenDto obtenerResumen(Long id) {
         return usuarioMapper.toResumen(buscarPorId(id));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public UsuarioContactoDto buscarContactoPorEmail(String email) {
+        return usuarioRepository.findByEmailIgnoreCase(email.trim())
+                .map(usuarioMapper::toContacto)
+                .orElseThrow(() -> ApiException.noEncontrado("No existe un usuario con ese correo"));
     }
 
     @Override

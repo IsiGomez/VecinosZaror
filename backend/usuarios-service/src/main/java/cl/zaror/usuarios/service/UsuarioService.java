@@ -4,6 +4,7 @@ import cl.zaror.usuarios.dto.request.CambiarClaveRequestDto;
 import cl.zaror.usuarios.dto.request.PerfilRequestDto;
 import cl.zaror.usuarios.dto.request.UsuarioCrearRequestDto;
 import cl.zaror.usuarios.dto.request.UsuarioEditarRequestDto;
+import cl.zaror.usuarios.dto.response.UsuarioContactoDto;
 import cl.zaror.usuarios.dto.response.UsuarioResponseDto;
 import cl.zaror.usuarios.dto.response.UsuarioResumenDto;
 
@@ -19,6 +20,8 @@ public interface UsuarioService {
     UsuarioResponseDto obtener(Long id);
 
     UsuarioResumenDto obtenerResumen(Long id);
+
+    UsuarioContactoDto buscarContactoPorEmail(String email);
 
     List<UsuarioResumenDto> obtenerResumenes(List<Long> ids);
 
