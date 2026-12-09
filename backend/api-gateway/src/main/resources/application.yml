@@ -94,6 +94,20 @@ spring:
               filters:
                 - jwtFilter
 
+            - id: finanzas-swagger-ui
+              uri: lb://finanzas-service
+              predicates:
+                - Path=/finanzas/swagger-ui/**
+              filters:
+                - StripPrefix=1
+
+            - id: finanzas-api-docs
+              uri: lb://finanzas-service
+              predicates:
+                - Path=/finanzas/v3/api-docs/**
+              filters:
+                - StripPrefix=1
+
             - id: notificaciones
               uri: lb://notificaciones-service
               predicates:
