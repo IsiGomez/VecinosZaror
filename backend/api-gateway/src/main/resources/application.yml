@@ -19,6 +19,11 @@ spring:
         webmvc:
           routes:
 
+            - id: olvido-clave
+              uri: lb://notificaciones-service
+              predicates:
+                - Path=/api/auth/olvido-clave
+
             - id: auth
               uri: lb://usuarios-service
               predicates:
@@ -114,6 +119,20 @@ spring:
                 - Path=/api/notificaciones/**
               filters:
                 - jwtFilter
+
+            - id: notificaciones-swagger-ui
+              uri: lb://notificaciones-service
+              predicates:
+                - Path=/notificaciones/swagger-ui/**
+              filters:
+                - StripPrefix=1
+
+            - id: notificaciones-api-docs
+              uri: lb://notificaciones-service
+              predicates:
+                - Path=/notificaciones/v3/api-docs/**
+              filters:
+                - StripPrefix=1
 
 app:
   jwt:
