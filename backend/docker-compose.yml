@@ -28,6 +28,7 @@ services:
   api-gateway:
     build: ./api-gateway
     container_name: api-gateway
+    restart: unless-stopped
     depends_on:
       - eureka-server
     ports:
@@ -86,7 +87,7 @@ services:
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
       EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
       INTEGRACION_FINANZAS: "true"
-      INTEGRACION_NOTIFICACIONES: "false"
+      INTEGRACION_NOTIFICACIONES: "true"
 
   finanzas-service:
     build: ./finanzas-service
@@ -104,9 +105,25 @@ services:
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
       EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
       COMPROBANTES_DIR: /app/comprobantes
-      INTEGRACION_NOTIFICACIONES: "false"
+      INTEGRACION_NOTIFICACIONES: "true"
     volumes:
       - comprobantes-data:/app/comprobantes
+
+  notificaciones-service:
+    build: ./notificaciones-service
+    container_name: notificaciones-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/db_notificaciones?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
 
 volumes:
   mysql-data:
