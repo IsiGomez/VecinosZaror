@@ -1,0 +1,33 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: usuarios-service
+
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+    open-in-view: false
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+jwt:
+  secret: ${JWT_SECRET}
+  # 24 horas
+  expiration: 86400000
+
+springdoc:
+  swagger-ui:
+    url: /usuarios/v3/api-docs
+    config-url: /usuarios/v3/api-docs/swagger-config
+    disable-swagger-default-url: true

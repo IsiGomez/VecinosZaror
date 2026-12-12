@@ -1,0 +1,139 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+
+  # El gateway no interpreta los multipart (comprobantes): los reenvía tal cual al servicio de destino
+  servlet:
+    multipart:
+      enabled: false
+
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          routes:
+
+            - id: olvido-clave
+              uri: lb://notificaciones-service
+              predicates:
+                - Path=/api/auth/olvido-clave
+
+            - id: auth
+              uri: lb://usuarios-service
+              predicates:
+                - Path=/api/auth/**
+
+            - id: usuarios
+              uri: lb://usuarios-service
+              predicates:
+                - Path=/api/usuarios/**,/api/roles/**,/api/permisos/**
+              filters:
+                - jwtFilter
+
+            - id: usuarios-swagger-ui
+              uri: lb://usuarios-service
+              predicates:
+                - Path=/usuarios/swagger-ui/**
+              filters:
+                - StripPrefix=1
+
+            - id: usuarios-api-docs
+              uri: lb://usuarios-service
+              predicates:
+                - Path=/usuarios/v3/api-docs/**
+              filters:
+                - StripPrefix=1
+
+            - id: recintos
+              uri: lb://recintos-service
+              predicates:
+                - Path=/api/recintos/**
+              filters:
+                - jwtFilter
+
+            - id: recintos-swagger-ui
+              uri: lb://recintos-service
+              predicates:
+                - Path=/recintos/swagger-ui/**
+              filters:
+                - StripPrefix=1
+
+            - id: recintos-api-docs
+              uri: lb://recintos-service
+              predicates:
+                - Path=/recintos/v3/api-docs/**
+              filters:
+                - StripPrefix=1
+
+            - id: reservas
+              uri: lb://reservas-service
+              predicates:
+                - Path=/api/reservas/**
+              filters:
+                - jwtFilter
+
+            - id: reservas-swagger-ui
+              uri: lb://reservas-service
+              predicates:
+                - Path=/reservas/swagger-ui/**
+              filters:
+                - StripPrefix=1
+
+            - id: reservas-api-docs
+              uri: lb://reservas-service
+              predicates:
+                - Path=/reservas/v3/api-docs/**
+              filters:
+                - StripPrefix=1
+
+            - id: finanzas
+              uri: lb://finanzas-service
+              predicates:
+                - Path=/api/pagos/**,/api/gastos/**,/api/informes/**
+              filters:
+                - jwtFilter
+
+            - id: finanzas-swagger-ui
+              uri: lb://finanzas-service
+              predicates:
+                - Path=/finanzas/swagger-ui/**
+              filters:
+                - StripPrefix=1
+
+            - id: finanzas-api-docs
+              uri: lb://finanzas-service
+              predicates:
+                - Path=/finanzas/v3/api-docs/**
+              filters:
+                - StripPrefix=1
+
+            - id: notificaciones
+              uri: lb://notificaciones-service
+              predicates:
+                - Path=/api/notificaciones/**
+              filters:
+                - jwtFilter
+
+            - id: notificaciones-swagger-ui
+              uri: lb://notificaciones-service
+              predicates:
+                - Path=/notificaciones/swagger-ui/**
+              filters:
+                - StripPrefix=1
+
+            - id: notificaciones-api-docs
+              uri: lb://notificaciones-service
+              predicates:
+                - Path=/notificaciones/v3/api-docs/**
+              filters:
+                - StripPrefix=1
+
+app:
+  jwt:
+    secret: ${JWT_SECRET}
