@@ -2,6 +2,7 @@ package com.example.vecinoszaror
 
 import android.app.Application
 import com.example.vecinoszaror.database.AppDatabase
+import com.example.vecinoszaror.repository.AuthRepository
 import com.example.vecinoszaror.repository.FinanzasRepository
 import com.example.vecinoszaror.repository.NotificacionRepository
 import com.example.vecinoszaror.repository.RecintoRepository
@@ -16,6 +17,7 @@ class VecinosZarorApp : Application() {
 
     val database: AppDatabase by lazy { AppDatabase.getInstance(this) }
 
+    val authRepository by lazy { AuthRepository(RetrofitInstance.authApi, database.usuarioDao()) }
     val rolPermisoRepository by lazy { RolPermisoRepository(database.rolDao(), database.permisoDao()) }
     val usuarioRepository by lazy { UsuarioRepository(database.usuarioDao()) }
     val recintoRepository by lazy {

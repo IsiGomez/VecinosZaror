@@ -118,6 +118,12 @@ fun AppNavigation(
         }
     }
 
+    LaunchedEffect(sesion == null, rutaActual) {
+        if (sesion == null && rutaActual != null && rutaActual != Screen.Login.route) {
+            navigationViewModel.irALimpiandoHistorial(Screen.Login)
+        }
+    }
+
     val opciones = if (sesion != null) opcionesDeMenu(sesion.permisos) else emptyList()
     val mostrarBarras = sesion != null && rutaActual != null && rutaActual != Screen.Login.route
     val usarBarraLateral = tipoPantalla != TipoPantalla.COMPACTA
@@ -182,6 +188,7 @@ fun AppNavigation(
                             reservasViewModel.reiniciar()
                             informesViewModel.reiniciar()
                             finanzasViewModel.reiniciar()
+                            recintosViewModel.refrescar()
 
                             // La pantalla de inicio es la primera sección que permite el rol
                             val inicio = authViewModel.sesion.value

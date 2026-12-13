@@ -3,7 +3,6 @@ package com.example.vecinoszaror.remote
 import com.example.vecinoszaror.model.Recinto
 import retrofit2.Response
 import retrofit2.http.Body
-import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.PUT
@@ -45,7 +44,4 @@ interface RecintosApi {
 
     @PUT("api/recintos/{id}")
     suspend fun actualizar(@Path("id") id: Long, @Body recinto: RecintoDto): Response<RecintoDto>
-
-    @DELETE("api/recintos/{id}")
-    suspend fun eliminar(@Path("id") id: Long): Response<Unit>
 }

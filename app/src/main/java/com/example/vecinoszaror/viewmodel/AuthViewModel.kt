@@ -2,11 +2,12 @@ package com.example.vecinoszaror.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.vecinoszaror.model.uistate.LoginUiState
 import com.example.vecinoszaror.model.SesionUsuario
 import com.example.vecinoszaror.model.Usuario
-import com.example.vecinoszaror.repository.RolPermisoRepository
-import com.example.vecinoszaror.repository.UsuarioRepository
+import com.example.vecinoszaror.model.uistate.LoginErrores
+import com.example.vecinoszaror.model.uistate.LoginUiState
+import com.example.vecinoszaror.repository.AuthRepository
+import com.example.vecinoszaror.repository.ResultadoLogin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -15,8 +16,7 @@ import kotlinx.coroutines.launch
 
 /** Maneja el formulario de login y la sesión del usuario (quién es y qué puede hacer). */
 class AuthViewModel(
-    private val usuarioRepository: UsuarioRepository,
-    private val rolPermisoRepository: RolPermisoRepository
+    private val authRepository: AuthRepository
 ) : ViewModel() {
 
     private val _estado = MutableStateFlow(LoginUiState())
@@ -24,6 +24,12 @@ class AuthViewModel(
 
     private val _sesion = MutableStateFlow<SesionUsuario?>(null)
     val sesion: StateFlow<SesionUsuario?> = _sesion.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            authRepository.sesionExpirada.collect { alExpirarSesion() }
+        }
+    }
 
     /** Al escribir en un campo se actualiza su valor y se limpian sus errores */
     fun onEmailChange(valor: String) {
@@ -40,22 +46,19 @@ class AuthViewModel(
 
         viewModelScope.launch {
             val datos = _estado.value
-            val usuario = usuarioRepository.iniciarSesion(datos.email, datos.clave)
-            if (usuario == null) {
-                mostrarErrorGeneral("Correo o clave incorrectos")
-                return@launch
+            when (val resultado = authRepository.iniciarSesion(datos.email, datos.clave)) {
+                is ResultadoLogin.Exito -> {
+                    _sesion.value = resultado.sesion
+                    _estado.value = LoginUiState() // limpia el formulario
+                }
+                ResultadoLogin.CredencialesInvalidas -> mostrarErrorGeneral("Correo o clave incorrectos")
+                ResultadoLogin.SinConexion -> mostrarErrorGeneral(
+                    "No se pudo conectar con el servidor. Revisa que estés en el mismo Wi-Fi que el computador"
+                )
+                ResultadoLogin.ErrorServidor -> mostrarErrorGeneral(
+                    "El servidor no respondió como se esperaba. Inténtalo de nuevo"
+                )
             }
-            val rolConPermisos = rolPermisoRepository.obtenerRolConPermisos(usuario.rolId)
-            if (rolConPermisos == null) {
-                mostrarErrorGeneral("No se pudo cargar el perfil del usuario")
-                return@launch
-            }
-            _sesion.value = SesionUsuario(
-                usuario = usuario,
-                rol = rolConPermisos.rol,
-                permisos = rolConPermisos.permisos.map { it.codigo }.toSet()
-            )
-            _estado.value = LoginUiState() // limpia el formulario
         }
     }
 
@@ -65,8 +68,16 @@ class AuthViewModel(
     }
 
     fun cerrarSesion() {
+        authRepository.cerrarSesion()
         _sesion.value = null
         _estado.value = LoginUiState()
+    }
+
+    private fun alExpirarSesion() {
+        _sesion.value = null
+        _estado.value = LoginUiState(
+            errores = LoginErrores(general = "Tu sesión expiró. Inicia sesión nuevamente")
+        )
     }
 
     /** Valida los campos, si hay errores los deja en el estado y devuelve false. */

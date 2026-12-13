@@ -8,8 +8,11 @@ import java.util.concurrent.TimeUnit
 
 object RetrofitInstance {
 
-    private fun crear(baseUrl: String): Retrofit {
+    private const val URL_BACKEND = "http://192.168.100.22:8080/"
+
+    private fun crear(baseUrl: String, conSesion: Boolean): Retrofit {
         val cliente = OkHttpClient.Builder()
+            .apply { if (conSesion) addInterceptor(AutenticacionInterceptor()) }
             .addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC })
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(15, TimeUnit.SECONDS)
@@ -22,11 +25,14 @@ object RetrofitInstance {
     }
 
     val indicadoresApi: IndicadoresApi by lazy {
-        crear("https://cl.dolarapi.com/").create(IndicadoresApi::class.java)
+        crear("https://cl.dolarapi.com/", conSesion = false).create(IndicadoresApi::class.java)
     }
 
-    private const val URL_RECINTOS = "http://192.168.100.50:8080/"
+    val authApi: AuthApi by lazy {
+        crear(URL_BACKEND, conSesion = true).create(AuthApi::class.java)
+    }
+
     val recintosApi: RecintosApi by lazy {
-        crear(URL_RECINTOS).create(RecintosApi::class.java)
+        crear(URL_BACKEND, conSesion = true).create(RecintosApi::class.java)
     }
 }

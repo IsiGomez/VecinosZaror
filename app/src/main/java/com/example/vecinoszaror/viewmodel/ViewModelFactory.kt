@@ -13,7 +13,7 @@ class ViewModelFactory(private val app: VecinosZarorApp) : ViewModelProvider.Fac
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T = when {
         modelClass.isAssignableFrom(AuthViewModel::class.java) ->
-            AuthViewModel(app.usuarioRepository, app.rolPermisoRepository) as T
+            AuthViewModel(app.authRepository) as T
 
         modelClass.isAssignableFrom(NavigationViewModel::class.java) ->
             NavigationViewModel() as T
