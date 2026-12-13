@@ -1,20 +1,48 @@
 package com.example.vecinoszaror.repository
 
-import android.database.sqlite.SQLiteConstraintException
 import com.example.vecinoszaror.database.dao.UsuarioDao
 import com.example.vecinoszaror.model.Usuario
+import com.example.vecinoszaror.remote.CambiarClaveDto
+import com.example.vecinoszaror.remote.OlvidoClaveDto
+import com.example.vecinoszaror.remote.PerfilDto
+import com.example.vecinoszaror.remote.UsuarioCrearDto
+import com.example.vecinoszaror.remote.UsuarioEditarDto
+import com.example.vecinoszaror.remote.UsuarioSesionDto
+import com.example.vecinoszaror.remote.UsuariosApi
+import com.example.vecinoszaror.remote.aUsuario
+import com.example.vecinoszaror.remote.mensajeDelServidor
 import kotlinx.coroutines.flow.Flow
-import java.security.MessageDigest
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import retrofit2.Response
+import java.io.IOException
+import kotlin.coroutines.cancellation.CancellationException
 
-class UsuarioRepository(private val usuarioDao: UsuarioDao) {
+class UsuarioRepository(
+    private val api: UsuariosApi,
+    private val usuarioDao: UsuarioDao
+) {
 
-    fun observarUsuarios(): Flow<List<Usuario>> = usuarioDao.observarTodos()
+    private val _usuarios = MutableStateFlow<List<Usuario>>(emptyList())
 
-    /** Devuelve el usuario, o null si la clave es incorrecta o está inactivo. */
-    suspend fun iniciarSesion(email: String, clave: String): Usuario? =
-        usuarioDao.autenticar(email.trim().lowercase(), hashClave(clave))
+    fun observarUsuarios(): Flow<List<Usuario>> = _usuarios.asStateFlow()
 
-    /** Devuelve el id, o null si el email ya existe. */
+    suspend fun sincronizar(): Boolean = try {
+        val respuesta = api.listar()
+        val cuerpo = respuesta.body()
+        if (respuesta.isSuccessful && cuerpo != null) {
+            _usuarios.value = cuerpo.map { it.aUsuario() }
+            true
+        } else {
+            false
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        false
+    }
+
     suspend fun registrar(
         nombre: String,
         apellido: String,
@@ -22,83 +50,133 @@ class UsuarioRepository(private val usuarioDao: UsuarioDao) {
         telefono: String?,
         clave: String,
         rolId: Long
-    ): Long? = usuarioDao.insertar(
-        Usuario(
-            nombre = nombre.trim(),
-            apellido = apellido.trim(),
-            email = email.trim().lowercase(),
-            telefono = telefono?.trim(),
-            claveHash = hashClave(clave),
-            rolId = rolId
+    ): ResultadoUsuario = guardar {
+        api.crear(
+            UsuarioCrearDto(
+                nombre = nombre.trim(),
+                apellido = apellido.trim(),
+                email = email.trim().lowercase(),
+                telefono = telefono?.trim()?.takeIf { it.isNotEmpty() },
+                clave = clave,
+                rolId = rolId
+            )
         )
-    ).takeIf { it != -1L }
-
-    suspend fun obtenerPorId(id: Long): Usuario? = usuarioDao.obtenerPorId(id)
-
-    suspend fun obtenerPorEmail(email: String): Usuario? =
-        usuarioDao.obtenerPorEmail(email.trim().lowercase())
-
-    suspend fun obtenerActivosConPermiso(codigoPermiso: String): List<Usuario> =
-        usuarioDao.obtenerActivosConPermiso(codigoPermiso)
-
-    suspend fun obtenerActivosPorRoles(nombresRol: List<String>): List<Usuario> =
-        usuarioDao.obtenerActivosPorRoles(nombresRol)
-
-    /**
-     * Guarda los cambios de un usuario. Si [nuevaClave] no es null, también cambia su clave.
-     * Devuelve false si el correo ya lo usa otra persona.
-     */
-    suspend fun editar(usuario: Usuario, nuevaClave: String?): Boolean {
-        val actualizado = usuario.copy(
-            nombre = usuario.nombre.trim(),
-            apellido = usuario.apellido.trim(),
-            email = usuario.email.trim().lowercase(),
-            telefono = usuario.telefono?.trim(),
-            claveHash = if (nuevaClave != null) hashClave(nuevaClave) else usuario.claveHash
-        )
-        return try {
-            usuarioDao.actualizar(actualizado)
-            true
-        } catch (e: SQLiteConstraintException) {
-            // El correo es único
-            false
-        }
     }
 
-    /** Indica si la [clave] coincide con la guardada en la base para ese usuario. */
-    suspend fun claveCorrecta(usuarioId: Long, clave: String): Boolean {
-        val usuario = usuarioDao.obtenerPorId(usuarioId) ?: return false
-        return usuario.claveHash == hashClave(clave)
-    }
-
-    /**
-     * Cambia la clave de un usuario si [claveActual] es la correcta.
-     * Devuelve false si la clave actual no coincide.
-     */
-    suspend fun cambiarClave(usuarioId: Long, claveActual: String, claveNueva: String): Boolean {
-        val usuario = usuarioDao.obtenerPorId(usuarioId) ?: return false
-        if (usuario.claveHash != hashClave(claveActual)) return false
-        usuarioDao.actualizar(usuario.copy(claveHash = hashClave(claveNueva)))
-        return true
+    /** Guarda los cambios de un usuario. Si [nuevaClave] no es null, también le cambia la clave. */
+    suspend fun editar(usuario: Usuario, nuevaClave: String?): ResultadoUsuario = guardar {
+        api.editar(
+            usuario.id,
+            UsuarioEditarDto(
+                nombre = usuario.nombre.trim(),
+                apellido = usuario.apellido.trim(),
+                email = usuario.email.trim().lowercase(),
+                telefono = usuario.telefono?.trim()?.takeIf { it.isNotEmpty() },
+                rolId = usuario.rolId,
+                activo = usuario.activo,
+                nuevaClave = nuevaClave
+            )
+        )
     }
 
     /**
      * Guarda los datos personales de un usuario (no toca correo, clave, rol ni estado).
      * Devuelve el usuario ya actualizado, o null si no existe.
      */
-    suspend fun actualizarPerfil(usuarioId: Long, nombre: String, apellido: String, telefono: String?): Usuario? {
-        val usuario = usuarioDao.obtenerPorId(usuarioId) ?: return null
-        val actualizado = usuario.copy(
-            nombre = nombre.trim(),
-            apellido = apellido.trim(),
-            telefono = telefono?.trim()?.takeIf { it.isNotEmpty() }
+    suspend fun actualizarPerfil(usuarioId: Long, nombre: String, apellido: String, telefono: String?): Usuario? = try {
+        val respuesta = api.actualizarPerfil(
+            usuarioId,
+            PerfilDto(
+                nombre = nombre.trim(),
+                apellido = apellido.trim(),
+                telefono = telefono?.trim()?.takeIf { it.isNotEmpty() }
+            )
         )
-        usuarioDao.actualizar(actualizado)
-        return actualizado
+        val cuerpo = respuesta.body()
+        if (respuesta.isSuccessful && cuerpo != null) {
+            cuerpo.aUsuario().also { reflejarCambio(it) }
+        } else {
+            null
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
     }
 
-    private fun hashClave(clave: String): String =
-        MessageDigest.getInstance("SHA-256")
-            .digest(clave.toByteArray(Charsets.UTF_8))
-            .joinToString("") { "%02x".format(it) }
+    suspend fun cambiarClave(usuarioId: Long, claveActual: String, claveNueva: String): ResultadoCambioClave = try {
+        val respuesta = api.cambiarClave(usuarioId, CambiarClaveDto(claveActual, claveNueva))
+        when {
+            respuesta.isSuccessful -> ResultadoCambioClave.Cambiada
+            respuesta.code() == 400 && respuesta.mensajeDelServidor()?.contains(MENSAJE_CLAVE_ACTUAL, ignoreCase = true) == true ->
+                ResultadoCambioClave.ClaveActualIncorrecta
+            else -> ResultadoCambioClave.ErrorServidor
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: IOException) {
+        ResultadoCambioClave.SinConexion
+    } catch (e: Exception) {
+        ResultadoCambioClave.ErrorServidor
+    }
+
+    suspend fun solicitarNuevaClave(email: String): ResultadoSolicitudClave = try {
+        val respuesta = api.olvidoClave(OlvidoClaveDto(email.trim()))
+        if (respuesta.isSuccessful) ResultadoSolicitudClave.Enviada else ResultadoSolicitudClave.ErrorServidor
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: IOException) {
+        ResultadoSolicitudClave.SinConexion
+    } catch (e: Exception) {
+        ResultadoSolicitudClave.ErrorServidor
+    }
+
+    // TEMPORAL
+
+    /** Lo usa el detalle de la reserva. */
+    suspend fun obtenerPorId(id: Long): Usuario? = usuarioDao.obtenerPorId(id)
+
+    /** Lo usa el envío de avisos. */
+    suspend fun obtenerActivosPorRoles(nombresRol: List<String>): List<Usuario> =
+        usuarioDao.obtenerActivosPorRoles(nombresRol)
+
+    // Auxiliares
+
+    private suspend fun guardar(llamada: suspend () -> Response<UsuarioSesionDto>): ResultadoUsuario = try {
+        val respuesta = llamada()
+        val cuerpo = respuesta.body()
+        when {
+            respuesta.isSuccessful && cuerpo != null -> {
+                val usuario = cuerpo.aUsuario()
+                reflejarCambio(usuario)
+                ResultadoUsuario.Guardado(usuario)
+            }
+            respuesta.code() == 409 -> ResultadoUsuario.EmailDuplicado
+            respuesta.code() == 403 -> ResultadoUsuario.SinPermiso
+            respuesta.code() == 400 -> respuesta.mensajeDelServidor()
+                ?.let { ResultadoUsuario.Rechazado(it) } ?: ResultadoUsuario.ErrorServidor
+            else -> ResultadoUsuario.ErrorServidor
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: IOException) {
+        ResultadoUsuario.SinConexion
+    } catch (e: Exception) {
+        ResultadoUsuario.ErrorServidor
+    }
+
+    private suspend fun reflejarCambio(usuario: Usuario) {
+        _usuarios.update { lista ->
+            if (lista.any { it.id == usuario.id }) {
+                lista.map { if (it.id == usuario.id) usuario else it }
+            } else {
+                lista + usuario
+            }
+        }
+        usuarioDao.reflejar(usuario)
+    }
+
+    private companion object {
+        const val MENSAJE_CLAVE_ACTUAL = "clave actual"
+    }
 }

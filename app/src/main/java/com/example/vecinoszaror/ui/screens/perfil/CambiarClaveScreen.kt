@@ -110,6 +110,10 @@ fun CambiarClaveScreen(
                     }
                 )
 
+                estado.errores.general?.let { mensaje ->
+                    Text(mensaje, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                }
+
                 Button(
                     onClick = {
                         focusManager.clearFocus()

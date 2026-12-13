@@ -9,7 +9,8 @@ data class RolesUiState(
     val permisos: List<Permiso> = emptyList(),
     /** null = todavía no se eligió (se usa el primero). */
     val rolElegidoId: Long? = null,
-    val cargando: Boolean = true
+    val cargando: Boolean = true,
+    val error: String? = null
 ) {
     /** null = todavía no se eligió (se usa el primero). */
     val rolElegido: RolConPermisos?

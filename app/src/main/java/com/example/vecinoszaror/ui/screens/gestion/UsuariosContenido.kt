@@ -21,6 +21,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.vecinoszaror.model.SesionUsuario
 import com.example.vecinoszaror.model.Usuario
+import com.example.vecinoszaror.ui.components.BannerError
 import com.example.vecinoszaror.ui.components.ContenidoCargando
 import com.example.vecinoszaror.ui.components.EstadoVacio
 import com.example.vecinoszaror.ui.components.EtiquetaActivo
@@ -46,6 +48,8 @@ fun UsuariosContenido(
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
 
+    LaunchedEffect(Unit) { viewModel.refrescar() }
+
     ContenidoCargando(cargando = estado.cargando) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
@@ -53,6 +57,9 @@ fun UsuariosContenido(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                estado.error?.let { mensaje ->
+                    item { BannerError(mensaje = mensaje, onReintentar = viewModel::refrescar) }
+                }
                 item {
                     Button(onClick = formularioViewModel::nuevo) { Text("Nuevo usuario") }
                 }

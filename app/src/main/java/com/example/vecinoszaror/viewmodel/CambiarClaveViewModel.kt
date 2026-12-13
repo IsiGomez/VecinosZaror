@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.vecinoszaror.model.uistate.CambiarClaveErrores
 import com.example.vecinoszaror.model.uistate.CambiarClaveUiState
 import com.example.vecinoszaror.model.SesionUsuario
+import com.example.vecinoszaror.repository.ResultadoCambioClave
 import com.example.vecinoszaror.repository.UsuarioRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,15 +22,15 @@ class CambiarClaveViewModel(
     val estado: StateFlow<CambiarClaveUiState> = _estado.asStateFlow()
 
     fun onActualChange(valor: String) {
-        _estado.update { it.copy(actual = valor, errores = it.errores.copy(actual = null)) }
+        _estado.update { it.copy(actual = valor, errores = it.errores.copy(actual = null, general = null)) }
     }
 
     fun onNuevaChange(valor: String) {
-        _estado.update { it.copy(nueva = valor, errores = it.errores.copy(nueva = null)) }
+        _estado.update { it.copy(nueva = valor, errores = it.errores.copy(nueva = null, general = null)) }
     }
 
     fun onConfirmacionChange(valor: String) {
-        _estado.update { it.copy(confirmacion = valor, errores = it.errores.copy(confirmacion = null)) }
+        _estado.update { it.copy(confirmacion = valor, errores = it.errores.copy(confirmacion = null, general = null)) }
     }
 
     fun reiniciar() {
@@ -40,7 +41,7 @@ class CambiarClaveViewModel(
         if (_estado.value.guardando) return
         val datos = _estado.value
 
-        val locales = CambiarClaveErrores(
+        val errores = CambiarClaveErrores(
             actual = if (datos.actual.isEmpty()) "Ingresa tu clave actual" else null,
             nueva = when {
                 datos.nueva.length < CambiarClaveUiState.CLAVE_MINIMA ->
@@ -50,24 +51,30 @@ class CambiarClaveViewModel(
             },
             confirmacion = if (datos.confirmacion != datos.nueva) "Las claves no coinciden" else null
         )
+        if (errores.hayErrores) {
+            _estado.update { it.copy(errores = errores) }
+            return
+        }
 
-        _estado.update { it.copy(guardando = true) }
+        _estado.update { it.copy(guardando = true, errores = CambiarClaveErrores()) }
         viewModelScope.launch {
-            val actualIncorrecta = datos.actual.isNotEmpty() &&
-                    !usuarioRepository.claveCorrecta(sesion.usuario.id, datos.actual)
-            val errores = if (actualIncorrecta) {
-                locales.copy(actual = "La clave actual no es correcta")
-            } else {
-                locales
+            when (usuarioRepository.cambiarClave(sesion.usuario.id, datos.actual, datos.nueva)) {
+                ResultadoCambioClave.Cambiada -> _estado.value = CambiarClaveUiState(cambiada = true)
+                ResultadoCambioClave.ClaveActualIncorrecta -> terminarConError(
+                    CambiarClaveErrores(actual = "La clave actual no es correcta")
+                )
+                ResultadoCambioClave.SinConexion -> terminarConError(
+                    CambiarClaveErrores(general = "Sin conexión con el servidor. Inténtalo de nuevo.")
+                )
+                ResultadoCambioClave.ErrorServidor -> terminarConError(
+                    CambiarClaveErrores(general = "No se pudo cambiar la clave. Inténtalo de nuevo.")
+                )
             }
-
-            if (errores.hayErrores) {
-                _estado.update { it.copy(guardando = false, errores = errores) }
-                return@launch
-            }
-
-            usuarioRepository.cambiarClave(sesion.usuario.id, datos.actual, datos.nueva)
-            _estado.value = CambiarClaveUiState(cambiada = true)
         }
     }
+
+    private fun terminarConError(errores: CambiarClaveErrores) {
+        _estado.update { it.copy(guardando = false, errores = errores) }
+    }
+
 }

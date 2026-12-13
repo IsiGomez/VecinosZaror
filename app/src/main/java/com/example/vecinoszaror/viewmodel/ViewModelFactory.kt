@@ -43,7 +43,7 @@ class ViewModelFactory(private val app: VecinosZarorApp) : ViewModelProvider.Fac
             EditarPerfilViewModel(app.usuarioRepository) as T
 
         modelClass.isAssignableFrom(OlvidoClaveViewModel::class.java) ->
-            OlvidoClaveViewModel(app.usuarioRepository, app.notificacionRepository) as T
+            OlvidoClaveViewModel(app.usuarioRepository) as T
 
         modelClass.isAssignableFrom(CambiarClaveViewModel::class.java) ->
             CambiarClaveViewModel(app.usuarioRepository) as T

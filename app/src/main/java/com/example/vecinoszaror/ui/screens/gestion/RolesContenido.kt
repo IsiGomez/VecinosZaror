@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.vecinoszaror.model.SesionUsuario
+import com.example.vecinoszaror.ui.components.BannerError
 import com.example.vecinoszaror.ui.components.ContenidoCargando
 import com.example.vecinoszaror.ui.components.FilaFiltros
 import com.example.vecinoszaror.ui.components.Tarjeta
@@ -39,6 +41,8 @@ fun RolesContenido(
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
 
+    LaunchedEffect(Unit) { viewModel.refrescar() }
+
     ContenidoCargando(cargando = estado.cargando) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
@@ -46,6 +50,9 @@ fun RolesContenido(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                estado.error?.let { mensaje ->
+                    item { BannerError(mensaje = mensaje, onReintentar = viewModel::refrescar) }
+                }
                 item {
                     // Siempre hay un rol elegido, así que no se muestra la opción "Todos"
                     FilaFiltros(

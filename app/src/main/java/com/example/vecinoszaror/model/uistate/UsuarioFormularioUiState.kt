@@ -31,6 +31,8 @@ data class UsuarioFormularioUiState(
     val activo: Boolean = true,
     /** true si se está editando a la misma persona que inició sesión. */
     val esPropio: Boolean = false,
+    val rolIdOriginal: Long? = null,
+    val activoOriginal: Boolean = true,
     val roles: List<Rol> = emptyList(),
     val enviando: Boolean = false,
     val errores: UsuarioFormularioErrores = UsuarioFormularioErrores()

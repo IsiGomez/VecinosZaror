@@ -1,6 +1,5 @@
 package com.example.vecinoszaror.viewmodel
 
-import android.util.Patterns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.vecinoszaror.model.Permisos
@@ -8,6 +7,7 @@ import com.example.vecinoszaror.model.SesionUsuario
 import com.example.vecinoszaror.model.Usuario
 import com.example.vecinoszaror.model.uistate.UsuarioFormularioErrores
 import com.example.vecinoszaror.model.uistate.UsuarioFormularioUiState
+import com.example.vecinoszaror.repository.ResultadoUsuario
 import com.example.vecinoszaror.repository.RolPermisoRepository
 import com.example.vecinoszaror.repository.UsuarioRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -54,6 +54,8 @@ class UsuarioFormularioViewModel(
                 rolId = usuario.rolId,
                 activo = usuario.activo,
                 esPropio = usuario.id == sesion.usuario.id,
+                rolIdOriginal = usuario.rolId,
+                activoOriginal = usuario.activo,
                 roles = it.roles
             )
         }
@@ -100,7 +102,7 @@ class UsuarioFormularioViewModel(
         val errores = UsuarioFormularioErrores(
             nombre = if (datos.nombre.isBlank()) "Escribe el nombre" else null,
             apellido = if (datos.apellido.isBlank()) "Escribe el apellido" else null,
-            email = if (!Patterns.EMAIL_ADDRESS.matcher(datos.email.trim()).matches()) "Ingresa un correo válido" else null,
+            email = if (!EMAIL_REGEX.matches(datos.email.trim())) "Ingresa un correo válido" else null,
             // Al crear la clave es obligatoria / al editar se revisa si se escribió una nueva
             clave = if ((datos.esNuevo || clave.isNotEmpty()) && clave.length < 6) {
                 "La clave debe tener al menos 6 caracteres"
@@ -115,8 +117,7 @@ class UsuarioFormularioViewModel(
         viewModelScope.launch {
             val telefono = datos.telefono.trim().takeIf { it.isNotEmpty() }
             val usuarioId = datos.usuarioId
-            val guardado = if (usuarioId == null) {
-                // Devuelve null si el correo ya existe
+            val resultado = if (usuarioId == null) {
                 usuarioRepository.registrar(
                     nombre = datos.nombre,
                     apellido = datos.apellido,
@@ -124,37 +125,42 @@ class UsuarioFormularioViewModel(
                     telefono = telefono,
                     clave = clave,
                     rolId = rolId
-                ) != null
+                )
             } else {
-                val original = usuarioRepository.obtenerPorId(usuarioId)
-                if (original == null) {
-                    false
-                } else {
-                    usuarioRepository.editar(
-                        usuario = original.copy(
-                            nombre = datos.nombre,
-                            apellido = datos.apellido,
-                            email = datos.email,
-                            telefono = telefono,
-                            // Para no quedarse sin acceso, nadie puede cambiar su propio rol ni desactivarse
-                            rolId = if (datos.esPropio) original.rolId else rolId,
-                            activo = if (datos.esPropio) original.activo else datos.activo
-                        ),
-                        nuevaClave = clave.takeIf { it.isNotEmpty() }
-                    )
-                }
+                usuarioRepository.editar(
+                    usuario = Usuario(
+                        id = usuarioId,
+                        nombre = datos.nombre,
+                        apellido = datos.apellido,
+                        email = datos.email,
+                        telefono = telefono,
+                        claveHash = "",
+                        // Para no quedarse sin acceso, nadie puede cambiar su propio rol ni desactivarse
+                        rolId = if (datos.esPropio) datos.rolIdOriginal ?: rolId else rolId,
+                        activo = if (datos.esPropio) datos.activoOriginal else datos.activo
+                    ),
+                    nuevaClave = clave.takeIf { it.isNotEmpty() }
+                )
             }
 
-            if (guardado) {
-                cerrar()
-            } else {
-                _estado.update {
-                    it.copy(
-                        enviando = false,
-                        errores = it.errores.copy(general = "No se pudo guardar. Revisa que el correo no lo use otra persona.")
-                    )
+            when (resultado) {
+                is ResultadoUsuario.Guardado -> cerrar()
+                else -> _estado.update {
+                    it.copy(enviando = false, errores = it.errores.copy(general = mensajeDeError(resultado)))
                 }
             }
         }
+    }
+
+    private fun mensajeDeError(resultado: ResultadoUsuario): String = when (resultado) {
+        ResultadoUsuario.EmailDuplicado -> "Ese correo ya lo usa otra persona."
+        ResultadoUsuario.SinPermiso -> "No tienes permiso para administrar usuarios."
+        ResultadoUsuario.SinConexion -> "Sin conexión con el servidor. Inténtalo de nuevo."
+        is ResultadoUsuario.Rechazado -> resultado.mensaje
+        else -> "No se pudo guardar. Inténtalo de nuevo."
+    }
+
+    private companion object {
+        val EMAIL_REGEX = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
     }
 }

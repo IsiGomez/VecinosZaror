@@ -21,6 +21,10 @@ private class EntornoAuthRepo {
     val api = mockk<AuthApi>()
     val dao = mockk<UsuarioDao>(relaxed = true)
     val repo = AuthRepository(api, dao)
+
+    init {
+        coEvery { dao.obtenerPorId(any()) } returns null
+    }
 }
 
 private val respuestaOk = LoginResponseDto(

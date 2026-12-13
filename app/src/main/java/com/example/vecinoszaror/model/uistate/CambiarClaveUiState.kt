@@ -3,7 +3,8 @@ package com.example.vecinoszaror.model.uistate
 data class CambiarClaveErrores(
     val actual: String? = null,
     val nueva: String? = null,
-    val confirmacion: String? = null
+    val confirmacion: String? = null,
+    val general: String? = null
 ) {
     val hayErrores: Boolean
         get() = actual != null || nueva != null || confirmacion != null

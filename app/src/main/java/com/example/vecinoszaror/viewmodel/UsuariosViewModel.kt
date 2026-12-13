@@ -14,8 +14,8 @@ import kotlinx.coroutines.launch
 
 /** Maneja la lista de usuarios con su rol. */
 class UsuariosViewModel(
-    usuarioRepository: UsuarioRepository,
-    rolPermisoRepository: RolPermisoRepository
+    private val usuarioRepository: UsuarioRepository,
+    private val rolPermisoRepository: RolPermisoRepository
 ) : ViewModel() {
 
     private val _estado = MutableStateFlow(UsuariosUiState())
@@ -30,14 +30,31 @@ class UsuariosViewModel(
             ) { usuarios, roles ->
                 usuarios to roles
             }.collect { (usuarios, roles) ->
-                _estado.update { it.copy(usuarios = usuarios, roles = roles, cargando = false) }
+                _estado.update { it.copy(usuarios = usuarios, roles = roles) }
             }
         }
     }
 
+    fun refrescar() {
+        viewModelScope.launch {
+            _estado.update { it.copy(cargando = true) }
+            val usuariosOk = usuarioRepository.sincronizar()
+            val rolesOk = rolPermisoRepository.sincronizar()
+            _estado.update {
+                it.copy(
+                    cargando = false,
+                    error = if (usuariosOk && rolesOk) null else MENSAJE_ERROR
+                )
+            }
+        }
+    }
 
     /** Filtra los usuarios por rol (null = todos). */
     fun onFiltroRolChange(rolId: Long?) {
         _estado.update { it.copy(filtroRolId = rolId) }
+    }
+
+    companion object {
+        const val MENSAJE_ERROR = "No se pudieron cargar los usuarios. Revisa tu conexión con el servidor."
     }
 }

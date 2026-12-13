@@ -3,8 +3,7 @@ package com.example.vecinoszaror.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.vecinoszaror.model.uistate.OlvidoClaveUiState
-import com.example.vecinoszaror.model.Permisos
-import com.example.vecinoszaror.repository.NotificacionRepository
+import com.example.vecinoszaror.repository.ResultadoSolicitudClave
 import com.example.vecinoszaror.repository.UsuarioRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -12,10 +11,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** Avisa a quienes administran usuarios que le asignen una nueva desde Gestión. */
+/** Pide al servidor que avise a quienes administran usuarios para que le asignen una clave nueva. */
 class OlvidoClaveViewModel(
-    private val usuarioRepository: UsuarioRepository,
-    private val notificacionRepository: NotificacionRepository
+    private val usuarioRepository: UsuarioRepository
 ) : ViewModel() {
 
     private val _estado = MutableStateFlow(OlvidoClaveUiState())
@@ -45,20 +43,16 @@ class OlvidoClaveViewModel(
 
         _estado.update { it.copy(enviando = true) }
         viewModelScope.launch {
-            val usuario = usuarioRepository.obtenerPorEmail(email)
-            if (usuario != null && usuario.activo) {
-                val administradores = usuarioRepository.obtenerActivosConPermiso(Permisos.USUARIO_GESTIONAR)
-                    .filter { it.id != usuario.id }
-                if (administradores.isNotEmpty()) {
-                    notificacionRepository.enviarAviso(
-                        titulo = "Solicitud de nueva contraseña",
-                        mensaje = "${usuario.nombre} ${usuario.apellido} (${usuario.email}) pidió una " +
-                                "contraseña nueva. Asígnale una desde Gestión → Usuarios.",
-                        usuarioIds = administradores.map { it.id }
-                    )
+            when (usuarioRepository.solicitarNuevaClave(email)) {
+                ResultadoSolicitudClave.Enviada ->
+                    _estado.update { it.copy(enviando = false, enviado = true) }
+                ResultadoSolicitudClave.SinConexion -> _estado.update {
+                    it.copy(enviando = false, errorEmail = "Sin conexión con el servidor. Inténtalo de nuevo.")
+                }
+                ResultadoSolicitudClave.ErrorServidor -> _estado.update {
+                    it.copy(enviando = false, errorEmail = "No se pudo enviar la solicitud. Inténtalo de nuevo.")
                 }
             }
-            _estado.update { it.copy(enviando = false, enviado = true) }
         }
     }
 

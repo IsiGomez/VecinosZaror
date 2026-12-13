@@ -32,6 +32,10 @@ object RetrofitInstance {
         crear(URL_BACKEND, conSesion = true).create(AuthApi::class.java)
     }
 
+    val usuariosApi: UsuariosApi by lazy {
+        crear(URL_BACKEND, conSesion = true).create(UsuariosApi::class.java)
+    }
+
     val recintosApi: RecintosApi by lazy {
         crear(URL_BACKEND, conSesion = true).create(RecintosApi::class.java)
     }

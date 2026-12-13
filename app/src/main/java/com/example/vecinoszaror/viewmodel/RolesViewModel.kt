@@ -24,15 +24,23 @@ class RolesViewModel(
 
     init {
         viewModelScope.launch {
-            // Cuando se asigna o quita un permiso, Room vuelve a entregar los roles con sus permisos
+            // Cuando se asigna o quita un permiso, el repositorio vuelve a entregar los roles con sus permisos
             combine(
                 rolPermisoRepository.observarRolesConPermisos(),
                 rolPermisoRepository.observarPermisos()
             ) { roles, permisos ->
                 roles to permisos
             }.collect { (roles, permisos) ->
-                _estado.update { it.copy(roles = roles, permisos = permisos, cargando = false) }
+                _estado.update { it.copy(roles = roles, permisos = permisos) }
             }
+        }
+    }
+
+    fun refrescar() {
+        viewModelScope.launch {
+            _estado.update { it.copy(cargando = true) }
+            val ok = rolPermisoRepository.sincronizar()
+            _estado.update { it.copy(cargando = false, error = if (ok) null else MENSAJE_ERROR_CARGA) }
         }
     }
 
@@ -53,11 +61,17 @@ class RolesViewModel(
         if (!asignado && esPermisoProtegido(permiso, sesion)) return
 
         viewModelScope.launch {
-            if (asignado) {
+            val guardado = if (asignado) {
                 rolPermisoRepository.asignarPermiso(rolId, permiso.id)
             } else {
                 rolPermisoRepository.quitarPermiso(rolId, permiso.id)
             }
+            _estado.update { it.copy(error = if (guardado) null else MENSAJE_ERROR_GUARDAR) }
         }
+    }
+
+    companion object {
+        const val MENSAJE_ERROR_CARGA = "No se pudieron cargar los roles. Revisa tu conexión con el servidor."
+        const val MENSAJE_ERROR_GUARDAR = "No se pudo guardar el cambio. Revisa tu conexión con el servidor."
     }
 }

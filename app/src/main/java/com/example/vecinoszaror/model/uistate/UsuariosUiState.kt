@@ -9,7 +9,8 @@ data class UsuariosUiState(
     val roles: List<Rol> = emptyList(),
     /** null = todos. */
     val filtroRolId: Long? = null,
-    val cargando: Boolean = true
+    val cargando: Boolean = true,
+    val error: String? = null
 ) {
     /** Muestra usuarios según el filtro. */
     val usuariosVisibles: List<Usuario>
