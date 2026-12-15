@@ -44,6 +44,8 @@ Swagger: `http://localhost:8080/reservas/swagger-ui/index.html`
   operación sigue igual.
 - Dos solicitudes simultáneas por el mismo horario: una gana y la otra recibe 409. Dos gestores respondiendo la
   misma reserva a la vez: igual, la segunda recibe 409.
+- Una reserva nunca se borra: no existe `DELETE`, solo cambia de estado. Si se borra una a mano en `db_reservas`, sus pagos
+  (finanzas-service) y sus avisos (notificaciones-service) quedan sin reserva.
 
 ## Llamadas a otros servicios (Feign)
 
@@ -63,4 +65,4 @@ Si usuarios o recintos no responden al armar un listado, las reservas se entrega
 |---|---|
 | `DB_USERNAME`, `DB_PASSWORD` | Credenciales de MySQL (perfil `dev` por defecto: `root` sin clave) |
 | `INTEGRACION_FINANZAS` | `true` para devolver los pagos al rechazar o cancelar (finanzas-service ya existe, en el compose va en `true`). Por defecto `false` |
-| `INTEGRACION_NOTIFICACIONES` | `true` cuando notificaciones-service ya existe (por defecto `false`: no envía avisos) |
+| `INTEGRACION_NOTIFICACIONES` | `true` cuando notificaciones-service ya existe (por defecto `false`: no envía avisos; en el compose va en `true`) |

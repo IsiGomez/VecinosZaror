@@ -27,7 +27,7 @@ Swagger: `http://localhost:8080/usuarios/swagger-ui/index.html`
 
 ## Probar
 POST http://localhost:8080/api/auth/login
-```bash
+```json
 {
   "email":"directiva@zaror.test",
   "clave":"demo1234"
@@ -40,6 +40,6 @@ Usuarios de demostración (clave `demo1234`): `vecino@`, `secretaria@`, `tesorer
 
 | Variable | Uso |
 |---|---|
-| `JWT_SECRET` | Base64 de al menos 32 bytes. Debe ser el mismo que usa el gateway |
+| `JWT_SECRET` | Base64 de al menos 32 bytes. Debe ser el mismo que usa el gateway. En el compose se toma de `backend/.env` |
 | `DB_USERNAME`, `DB_PASSWORD` | Credenciales de MySQL (perfil `dev` por defecto: `root` sin clave) |
 | `SPRING_PROFILES_ACTIVE` | `dev` (por defecto)|

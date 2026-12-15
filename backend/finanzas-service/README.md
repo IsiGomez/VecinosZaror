@@ -36,6 +36,8 @@ Swagger: `http://localhost:8080/finanzas/swagger-ui/index.html`
   superar lo que falta por pagar (422). La fecha del pago la pone el servidor.
 - Un pago nunca se borra: al rechazar o cancelar la reserva queda **devuelto** (con su fecha) y deja de contar en
   los ingresos. La devolución es idempotente.
+- Si una reserva se borra a mano en `db_reservas` en vez de cancelarla, sus pagos siguen vigentes y cuentan como ingresos.
+  Lo correcto es cancelar o rechazar la reserva: así este servicio los devuelve.
 - Estado de pago de una reserva:
   - `NO_APLICA`: la reserva está rechazada o cancelada.
   - `SIN_COSTO`: la reserva cuesta $0.
@@ -75,4 +77,4 @@ crear el pago o gasto (`POST`) y luego subir el archivo (`PUT .../comprobante`).
 |---|---|
 | `DB_USERNAME`, `DB_PASSWORD` | Credenciales de MySQL (perfil `dev` por defecto: `root` sin clave) |
 | `COMPROBANTES_DIR` | Carpeta de los comprobantes (por defecto `./comprobantes`) |
-| `INTEGRACION_NOTIFICACIONES` | `true` cuando notificaciones-service ya existe (por defecto `false`: no envía avisos) |
+| `INTEGRACION_NOTIFICACIONES` | `true` cuando notificaciones-service ya existe (por defecto `false`: no envía avisos; en el compose va en `true`) |

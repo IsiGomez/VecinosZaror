@@ -31,6 +31,7 @@ Swagger: `http://localhost:8080/notificaciones/swagger-ui/index.html`
   contraseña") a quienes tienen `USUARIO_GESTIONAR`, menos a la misma persona. La respuesta es **siempre la misma**
   (202), exista o no el correo, para no revelar quién está registrado. Si la misma persona lo pide otra vez dentro de
   10 minutos, no se repite el aviso a esos administradores.
+- Los avisos quedan en `db_notificaciones` aunque la reserva o el pago al que se refieren ya no exista en su servicio.
 
 ## Llamadas a otros servicios (Feign)
 
