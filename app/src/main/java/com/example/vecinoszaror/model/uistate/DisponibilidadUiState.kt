@@ -11,7 +11,8 @@ data class DisponibilidadUiState(
     val fecha: Long? = null,
     /** Reservas pendientes o confirmadas de ese recinto ese día. */
     val ocupacion: List<ReservaConDetalle> = emptyList(),
-    val cargando: Boolean = false
+    val cargando: Boolean = false,
+    val error: String? = null
 ) {
     /** true cuando ya se eligió recinto y fecha. */
     val hayConsulta: Boolean

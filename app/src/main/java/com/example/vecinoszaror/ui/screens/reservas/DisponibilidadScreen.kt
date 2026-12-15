@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.vecinoszaror.ui.components.BannerError
 import com.example.vecinoszaror.ui.utils.formatearFechaUtc
 import com.example.vecinoszaror.viewmodel.DisponibilidadViewModel
 
@@ -82,6 +83,8 @@ fun DisponibilidadScreen(
                 )
 
                 estado.cargando -> CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
+
+                estado.error != null -> BannerError(mensaje = estado.error!!, onReintentar = viewModel::reintentar)
 
                 estado.ocupacion.isEmpty() -> Text(
                     text = "Libre todo el día.",

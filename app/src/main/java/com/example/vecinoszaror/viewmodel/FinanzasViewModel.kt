@@ -46,12 +46,16 @@ class FinanzasViewModel(
     fun reiniciar() {
         tareaEscucha?.cancel()
         sesionCargada = null
+        finanzasRepository.limpiar()
         _estado.value = FinanzasUiState()
     }
 
     /** Empieza a observar las finanzas y deja anotado qué acciones permite el rol. */
     fun cargar(sesion: SesionUsuario) {
-        if (sesion == sesionCargada) return
+        if (sesion == sesionCargada) {
+            actualizar()
+            return
+        }
         sesionCargada = sesion
         tareaEscucha?.cancel()
         _estado.value = FinanzasUiState(
@@ -83,10 +87,20 @@ class FinanzasViewModel(
                     gastos = datos.gastos,
                     totalIngresos = datos.totalIngresos,
                     totalGastos = datos.totalGastos,
-                    recintoPorReserva = datos.recintoPorReserva,
-                    cargando = false
+                    recintoPorReserva = datos.recintoPorReserva
                 )
             }
+        }
+        actualizar()
+    }
+
+    fun actualizar() {
+        viewModelScope.launch {
+            if (sesionCargada?.tienePermiso(Permisos.RESERVA_VER_TODAS) == true) {
+                reservaRepository.sincronizarTodas()
+            }
+            val exito = finanzasRepository.sincronizarMovimientos()
+            _estado.value = _estado.value.copy(cargando = false, errorConexion = !exito)
         }
     }
 

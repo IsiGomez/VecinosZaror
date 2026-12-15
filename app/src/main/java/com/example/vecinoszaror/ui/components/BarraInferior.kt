@@ -1,6 +1,5 @@
 package com.example.vecinoszaror.ui.components
 
-import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
@@ -12,14 +11,15 @@ fun BarraInferior(
     /** Secciones disponibles para el rol del usuario. */
     opciones: List<OpcionMenu>,
     rutaActual: String?,
-    onSeleccionar: (OpcionMenu) -> Unit
+    onSeleccionar: (OpcionMenu) -> Unit,
+    avisosSinLeer: Int = 0
 ) {
     NavigationBar {
         opciones.forEach { opcion ->
             NavigationBarItem(
                 selected = rutaActual == opcion.pantalla.route,
                 onClick = { onSeleccionar(opcion) },
-                icon = { Icon(imageVector = opcion.icono, contentDescription = opcion.etiqueta) },
+                icon = { IconoMenu(opcion, avisosSinLeer) },
                 label = { Text(opcion.etiqueta) }
             )
         }

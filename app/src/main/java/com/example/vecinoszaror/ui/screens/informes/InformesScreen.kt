@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.vecinoszaror.model.InformeFinanciero
 import com.example.vecinoszaror.model.SesionUsuario
+import com.example.vecinoszaror.ui.components.BannerError
 import com.example.vecinoszaror.ui.components.ContenidoCargando
 import com.example.vecinoszaror.ui.components.EstadoVacio
 import com.example.vecinoszaror.ui.components.Tarjeta
@@ -60,6 +61,10 @@ fun InformesScreen(
 
                 if (estado.puedeGenerar) {
                     item { Button(onClick = onGenerarInforme) { Text("Generar informe") } }
+                }
+
+                estado.error?.let { mensaje ->
+                    item { BannerError(mensaje = mensaje, onReintentar = viewModel::actualizar) }
                 }
 
                 if (estado.informes.isEmpty()) {

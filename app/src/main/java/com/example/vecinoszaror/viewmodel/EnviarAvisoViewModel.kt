@@ -8,7 +8,8 @@ import com.example.vecinoszaror.model.uistate.EnviarAvisoUiState
 import com.example.vecinoszaror.model.Permisos
 import com.example.vecinoszaror.model.SesionUsuario
 import com.example.vecinoszaror.repository.NotificacionRepository
-import com.example.vecinoszaror.repository.UsuarioRepository
+import com.example.vecinoszaror.repository.ResultadoAvisos
+import com.example.vecinoszaror.repository.mensajeDeError
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,7 +18,6 @@ import kotlinx.coroutines.launch
 
 /** Maneja el formulario con el que se envía un aviso. */
 class EnviarAvisoViewModel(
-    private val usuarioRepository: UsuarioRepository,
     private val notificacionRepository: NotificacionRepository
 ) : ViewModel() {
 
@@ -63,22 +63,21 @@ class EnviarAvisoViewModel(
 
         _estado.update { it.copy(enviando = true) }
         viewModelScope.launch {
-            val destinatarios = usuarioRepository.obtenerActivosPorRoles(datos.destinatario.roles)
-                .filter { it.id != sesion.usuario.id }
-
-            if (destinatarios.isEmpty()) {
-                _estado.update {
-                    it.copy(enviando = false, errores = it.errores.copy(general = "No hay usuarios activos que reciban este aviso."))
-                }
-                return@launch
-            }
-
-            val enviados = notificacionRepository.enviarAviso(
+            val resultado = notificacionRepository.enviarAviso(
                 titulo = datos.titulo.trim(),
                 mensaje = datos.mensaje.trim(),
-                usuarioIds = destinatarios.map { it.id }
+                destinatario = datos.destinatario
             )
-            _estado.update { it.copy(enviando = false, enviadoA = enviados) }
+            if (resultado is ResultadoAvisos.Exito) {
+                _estado.update { it.copy(enviando = false, enviadoA = resultado.cantidad) }
+            } else {
+                _estado.update {
+                    it.copy(
+                        enviando = false,
+                        errores = it.errores.copy(general = resultado.mensajeDeError("enviar el aviso"))
+                    )
+                }
+            }
         }
     }
 }

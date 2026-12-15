@@ -49,7 +49,7 @@ class ViewModelFactory(private val app: VecinosZarorApp) : ViewModelProvider.Fac
             CambiarClaveViewModel(app.usuarioRepository) as T
 
         modelClass.isAssignableFrom(EnviarAvisoViewModel::class.java) ->
-            EnviarAvisoViewModel(app.usuarioRepository, app.notificacionRepository) as T
+            EnviarAvisoViewModel(app.notificacionRepository) as T
 
         modelClass.isAssignableFrom(DetalleReservaViewModel::class.java) ->
             DetalleReservaViewModel(app.reservaRepository, app.finanzasRepository, app.usuarioRepository) as T

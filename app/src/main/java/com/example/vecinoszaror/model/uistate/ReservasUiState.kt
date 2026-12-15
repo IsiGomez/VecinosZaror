@@ -6,5 +6,6 @@ import com.example.vecinoszaror.model.ReservaConDetalle
 data class ReservasUiState(
     val reservas: List<ReservaConDetalle> = emptyList(),
     val cargando: Boolean = true,
-    val puedeVerTodas: Boolean = false
+    val puedeVerTodas: Boolean = false,
+    val error: String? = null
 )

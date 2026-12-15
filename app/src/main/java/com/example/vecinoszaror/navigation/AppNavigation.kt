@@ -91,6 +91,7 @@ fun AppNavigation(
     val navController = rememberNavController()
     val sesion = authViewModel.sesion.collectAsStateWithLifecycle().value
     val rutaActual = navController.currentBackStackEntryAsState().value?.destination?.route
+    val avisosSinLeer = avisosViewModel.estado.collectAsStateWithLifecycle().value.noLeidos
 
     /** Ejecuta los eventos de navegación que piden los ViewModels */
     LaunchedEffect(navController) {
@@ -121,6 +122,12 @@ fun AppNavigation(
     LaunchedEffect(sesion == null, rutaActual) {
         if (sesion == null && rutaActual != null && rutaActual != Screen.Login.route) {
             navigationViewModel.irALimpiandoHistorial(Screen.Login)
+        }
+    }
+
+    LaunchedEffect(rutaActual, sesion != null) {
+        if (sesion != null && rutaActual != null && rutaActual != Screen.Login.route) {
+            avisosViewModel.actualizarContador()
         }
     }
 
@@ -156,7 +163,8 @@ fun AppNavigation(
                 BarraInferior(
                     opciones = opciones,
                     rutaActual = rutaActual,
-                    onSeleccionar = seleccionarOpcion
+                    onSeleccionar = seleccionarOpcion,
+                    avisosSinLeer = avisosSinLeer
                 )
             }
         }
@@ -166,7 +174,8 @@ fun AppNavigation(
                 BarraLateral(
                     opciones = opciones,
                     rutaActual = rutaActual,
-                    onSeleccionar = seleccionarOpcion
+                    onSeleccionar = seleccionarOpcion,
+                    avisosSinLeer = avisosSinLeer
                 )
             }
             NavHost(
@@ -185,6 +194,7 @@ fun AppNavigation(
                         tipoPantalla = tipoPantalla,
                         onLoginExitoso = {
                             avisosViewModel.reiniciar()
+                            authViewModel.sesion.value?.let { avisosViewModel.cargar(it) }
                             reservasViewModel.reiniciar()
                             informesViewModel.reiniciar()
                             finanzasViewModel.reiniciar()

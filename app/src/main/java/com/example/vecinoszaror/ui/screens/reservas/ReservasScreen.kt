@@ -33,6 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.vecinoszaror.model.Permisos
 import com.example.vecinoszaror.model.Reserva
 import com.example.vecinoszaror.model.SesionUsuario
+import com.example.vecinoszaror.ui.components.BannerError
 import com.example.vecinoszaror.viewmodel.ReservasViewModel
 
 /** Acciones que piden confirmación antes de ejecutarse. */
@@ -105,6 +106,14 @@ fun ReservasScreen(
                         OutlinedButton(onClick = onVerDisponibilidad) { Text("Disponibilidad") }
                     }
                 }
+            }
+
+            estado.error?.let { mensaje ->
+                BannerError(
+                    mensaje = mensaje,
+                    onReintentar = viewModel::refrescar,
+                    modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp)
+                )
             }
 
             when {

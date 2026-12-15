@@ -19,7 +19,8 @@ data class FinanzasUiState(
     val filtroCategoria: CategoriaGasto? = null,
     val cargando: Boolean = true,
     val puedeRegistrarPago: Boolean = false,
-    val puedeRegistrarGasto: Boolean = false
+    val puedeRegistrarGasto: Boolean = false,
+    val errorConexion: Boolean = false
 ) {
     /** Lo que queda. */
     val saldo: Long

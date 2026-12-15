@@ -7,6 +7,7 @@ import com.example.vecinoszaror.model.Reserva
 import com.example.vecinoszaror.model.uistate.ReservasUiState
 import com.example.vecinoszaror.model.SesionUsuario
 import com.example.vecinoszaror.repository.ReservaRepository
+import com.example.vecinoszaror.repository.mensajeDe
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -57,7 +58,29 @@ class ReservasViewModel (
 
         tareaEscucha = viewModelScope.launch {
             reservas.collect { lista ->
-                _estado.update { it.copy(reservas = lista, cargando = false) }
+                _estado.update { it.copy(reservas = lista, cargando = it.cargando && lista.isEmpty()) }
+            }
+        }
+        sincronizar(sesion)
+    }
+
+    fun refrescar() {
+        sesionCargada?.let { sincronizar(it) }
+    }
+
+    private fun sincronizar(sesion: SesionUsuario) {
+        val puedeVerTodas = sesion.tienePermiso(Permisos.RESERVA_VER_TODAS)
+        val puedeVerPropias = sesion.tienePermiso(Permisos.RESERVA_VER_PROPIAS)
+        if (!puedeVerTodas && !puedeVerPropias) {
+            _estado.update { it.copy(cargando = false) }
+            return
+        }
+        _estado.update { it.copy(error = null) }
+        viewModelScope.launch {
+            val ok = if (puedeVerTodas) reservaRepository.sincronizarTodas()
+            else reservaRepository.sincronizarMias()
+            _estado.update {
+                it.copy(cargando = false, error = if (ok) null else "No se pudieron actualizar las reservas")
             }
         }
     }
@@ -66,32 +89,24 @@ class ReservasViewModel (
     fun responder(reserva: Reserva, aceptar: Boolean, observacion: String?, sesion: SesionUsuario) {
         if (!sesion.tienePermiso(Permisos.RESERVA_GESTIONAR)) return
         viewModelScope.launch {
-            val exito = reservaRepository.responder(
-                reservaId = reserva.id,
-                gestionadaPorId = sesion.usuario.id,
-                aceptar = aceptar,
-                observacion = observacion?.trim()?.takeIf { it.isNotEmpty() }
-            )
+            val resultado = reservaRepository.responder(reserva.id, aceptar, observacion)
             _mensajes.send(
-                when {
-                    !exito -> "No se pudo actualizar: la reserva ya fue gestionada"
-                    aceptar -> "Reserva confirmada"
-                    else -> "Reserva rechazada"
-                }
+                mensajeDe(
+                    resultado,
+                    exito = if (aceptar) "Reserva confirmada" else "Reserva rechazada",
+                    conflicto = "No se pudo actualizar: la reserva ya fue gestionada"
+                )
             )
         }
     }
 
     fun cancelar(reserva: Reserva, observacion: String?, sesion: SesionUsuario) {
         if (!sesion.puedeCancelar(reserva)) return
-        val esPropia = reserva.usuarioId == sesion.usuario.id
         viewModelScope.launch {
-            val exito = reservaRepository.cancelar(
-                reservaId = reserva.id,
-                gestionadaPorId = if (esPropia) null else sesion.usuario.id,
-                observacion = observacion?.trim()?.takeIf { it.isNotEmpty() }
+            val resultado = reservaRepository.cancelar(reserva.id, observacion)
+            _mensajes.send(
+                mensajeDe(resultado, exito = "Reserva cancelada", conflicto = "No se pudo cancelar: la reserva ya terminó")
             )
-            _mensajes.send(if (exito) "Reserva cancelada" else "No se pudo cancelar: la reserva ya terminó")
         }
     }
 }

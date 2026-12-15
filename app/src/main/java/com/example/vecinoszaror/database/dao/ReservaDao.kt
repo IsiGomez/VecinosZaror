@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Upsert
 import com.example.vecinoszaror.model.EstadoReserva
 import com.example.vecinoszaror.model.Reserva
 import com.example.vecinoszaror.model.ReservaConDetalle
@@ -15,6 +16,10 @@ abstract class ReservaDao {
 
     @Insert
     abstract suspend fun insertar(reserva: Reserva): Long
+
+    /** Guarda la reserva tal como la devuelve el backend (el id lo asigna el servidor). */
+    @Upsert
+    abstract suspend fun upsertar(reserva: Reserva)
 
     @Query("UPDATE reserva SET estado = :estado, gestionadaPorId = :gestionadaPorId, observacion = :observacion WHERE id = :id")
     abstract suspend fun actualizarEstado(

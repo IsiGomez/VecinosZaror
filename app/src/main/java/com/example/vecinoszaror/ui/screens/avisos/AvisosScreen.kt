@@ -34,6 +34,7 @@ import com.example.vecinoszaror.model.Notificacion
 import com.example.vecinoszaror.model.Permisos
 import com.example.vecinoszaror.model.SesionUsuario
 import com.example.vecinoszaror.model.TipoNotificacion
+import com.example.vecinoszaror.ui.components.BannerError
 import com.example.vecinoszaror.ui.components.ContenidoCargando
 import com.example.vecinoszaror.ui.components.EstadoVacio
 import com.example.vecinoszaror.ui.components.Tarjeta
@@ -74,6 +75,10 @@ fun AvisosScreen(
                             }
                         }
                     }
+                }
+
+                estado.error?.let { mensaje ->
+                    item { BannerError(mensaje = mensaje, onReintentar = viewModel::actualizar) }
                 }
 
                 if (sesion.tienePermiso(Permisos.AVISO_ENVIAR)) {

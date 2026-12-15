@@ -21,5 +21,7 @@ data class GastoUiState(
     /** Dirección de la foto del comprobante */
     val comprobante: Uri? = null,
     val enviando: Boolean = false,
+    /** Igual que en el pago: el gasto ya existe en el servidor y solo falta subir la boleta. */
+    val gastoCreadoId: Long? = null,
     val errores: GastoErrores = GastoErrores()
 )

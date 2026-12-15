@@ -32,6 +32,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.vecinoszaror.model.SesionUsuario
+import com.example.vecinoszaror.ui.components.BannerError
 import com.example.vecinoszaror.ui.components.ContenidoCargando
 import com.example.vecinoszaror.ui.components.FilaFiltros
 import com.example.vecinoszaror.ui.utils.etiqueta
@@ -67,6 +68,15 @@ fun FinanzasScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 item { Text("Finanzas", style = MaterialTheme.typography.headlineSmall) }
+
+                if (estado.errorConexion) {
+                    item {
+                        BannerError(
+                            mensaje = "No se pudieron actualizar los pagos y gastos. Revisa tu conexión.",
+                            onReintentar = viewModel::actualizar
+                        )
+                    }
+                }
 
                 item {
                     TarjetaResumen(

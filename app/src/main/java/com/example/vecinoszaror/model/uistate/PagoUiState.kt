@@ -41,6 +41,8 @@ data class PagoUiState(
     /** Dirección de la foto del comprobante */
     val comprobante: Uri? = null,
     val enviando: Boolean = false,
+    /** Id del pago ya creado en el servidor cuando falló la subida del comprobante */
+    val pagoCreadoId: Long? = null,
     val errores: PagoErrores = PagoErrores()
 ) {
     val recintos: List<Recinto>

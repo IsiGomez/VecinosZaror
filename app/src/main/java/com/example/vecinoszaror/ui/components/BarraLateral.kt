@@ -1,6 +1,5 @@
 package com.example.vecinoszaror.ui.components
 
-import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Text
@@ -11,14 +10,15 @@ import com.example.vecinoszaror.navigation.OpcionMenu
 fun BarraLateral(
     opciones: List<OpcionMenu>,
     rutaActual: String?,
-    onSeleccionar: (OpcionMenu) -> Unit
+    onSeleccionar: (OpcionMenu) -> Unit,
+    avisosSinLeer: Int = 0
 ) {
     NavigationRail {
         opciones.forEach { opcion ->
             NavigationRailItem(
                 selected = rutaActual == opcion.pantalla.route,
                 onClick = { onSeleccionar(opcion) },
-                icon = { Icon(imageVector = opcion.icono, contentDescription = opcion.etiqueta) },
+                icon = { IconoMenu(opcion, avisosSinLeer) },
                 label = { Text(opcion.etiqueta) }
             )
         }

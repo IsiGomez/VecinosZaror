@@ -11,5 +11,6 @@ data class InformesUiState(
     /** true puede publicar o quitar la publicación de un informe. */
     val puedePublicar: Boolean = false,
     /** true puede generar informes nuevos. */
-    val puedeGenerar: Boolean = false
+    val puedeGenerar: Boolean = false,
+    val error: String? = null
 )

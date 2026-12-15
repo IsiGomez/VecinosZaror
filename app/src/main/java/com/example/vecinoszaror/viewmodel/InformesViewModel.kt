@@ -7,10 +7,12 @@ import com.example.vecinoszaror.model.uistate.InformesUiState
 import com.example.vecinoszaror.model.Permisos
 import com.example.vecinoszaror.model.SesionUsuario
 import com.example.vecinoszaror.repository.FinanzasRepository
+import com.example.vecinoszaror.repository.mensajeDeError
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Maneja la lista de informes. */
@@ -31,12 +33,16 @@ class InformesViewModel(
     fun reiniciar() {
         tareaEscucha?.cancel()
         sesionCargada = null
+        finanzasRepository.limpiar()
         _estado.value = InformesUiState()
     }
 
     /** Empieza a observar los informes que le corresponden al rol. */
     fun cargar(sesion: SesionUsuario) {
-        if (sesion == sesionCargada) return
+        if (sesion == sesionCargada) {
+            actualizar()
+            return
+        }
         sesionCargada = sesion
         tareaEscucha?.cancel()
         val puedePublicar = sesion.tienePermiso(Permisos.INFORME_PUBLICAR)
@@ -55,7 +61,20 @@ class InformesViewModel(
                 finanzasRepository.observarInformesPublicados()
             }
             informes.collect { lista ->
-                _estado.value = _estado.value.copy(informes = lista, cargando = false)
+                _estado.update { it.copy(informes = lista) }
+            }
+        }
+        actualizar()
+    }
+
+    fun actualizar() {
+        viewModelScope.launch {
+            val exito = finanzasRepository.sincronizarInformes()
+            _estado.update {
+                it.copy(
+                    cargando = false,
+                    error = if (exito) null else "No se pudieron actualizar los informes. Revisa tu conexión."
+                )
             }
         }
     }
@@ -64,7 +83,8 @@ class InformesViewModel(
     fun cambiarPublicacion(informe: InformeFinanciero) {
         if (!_estado.value.puedePublicar) return
         viewModelScope.launch {
-            finanzasRepository.cambiarPublicacion(informe.id, !informe.publicado)
+            val resultado = finanzasRepository.cambiarPublicacion(informe.id, !informe.publicado)
+            _estado.update { it.copy(error = resultado.mensajeDeError("cambiar la publicación del informe")) }
         }
     }
 }

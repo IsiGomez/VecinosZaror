@@ -9,13 +9,14 @@ import com.example.vecinoszaror.model.SesionUsuario
 import com.example.vecinoszaror.repository.FinanzasRepository
 import com.example.vecinoszaror.repository.ReservaRepository
 import com.example.vecinoszaror.repository.UsuarioRepository
+import com.example.vecinoszaror.repository.mensajeDe
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
@@ -35,21 +36,26 @@ class DetalleReservaViewModel(
     /** Escucha la base, se cancela al abrir otra reserva */
     private var tareaEscucha: Job? = null
 
+    // true mientras se espera la respuesta del servidor
+    private var sincronizando = false
+
     /** Se llama al tocar una reserva de la lista, antes de navegar al detalle. */
     fun cargar(reservaId: Long, sesion: SesionUsuario) {
         tareaEscucha?.cancel()
         _estado.value = DetalleReservaUiState(cargando = true)
         val puedeVerTodas = sesion.tienePermiso(Permisos.RESERVA_VER_TODAS)
 
+        sincronizando = true
+        viewModelScope.launch {
+            reservaRepository.sincronizarDetalle(reservaId)
+            sincronizando = false
+            _estado.update { if (it.detalle == null) it.copy(cargando = false) else it }
+        }
+
         tareaEscucha = viewModelScope.launch {
-            // Se actualiza sola si la reserva cambia de estado o se registra un pago
-            combine(
-                reservaRepository.observarDetalle(reservaId),
-                finanzasRepository.observarPagosDeReserva(reservaId)
-            ) { detalle, pagos ->
-                Triple(detalle, pagos.filter { !it.devuelto }.sumOf { it.monto }, pagos.filter { it.devuelto }.sumOf { it.monto })
-            }
-                .collect { (detalle, pagado, devuelto) ->
+            // Se actualiza sola si la reserva cambia de estado; cada cambio vuelve a pedir el pago al servidor
+            reservaRepository.observarDetalle(reservaId)
+                .collect { detalle ->
                     val visible = detalle?.takeIf {
                         puedeVerTodas || it.reserva.usuarioId == sesion.usuario.id
                     }
@@ -63,13 +69,19 @@ class DetalleReservaViewModel(
 
                     _estado.value = DetalleReservaUiState(
                         detalle = visible,
-                        pagado = pagado,
-                        devuelto = devuelto,
+                        resumen = _estado.value.resumen?.takeIf { it.reservaId == reservaId },
                         gestionadaPor = gestionadaPor,
                         // Recalcula con cada cambio, así el botón desaparece apenas se cancela
                         puedeCancelar = reserva != null && vigente && sesion.puedeCancelar(reserva),
-                        cargando = false
+                        cargando = visible == null && sincronizando
                     )
+
+                    if (visible != null) {
+                        val resumen = finanzasRepository.obtenerResumen(reservaId)
+                        _estado.update {
+                            it.copy(resumen = resumen ?: it.resumen, resumenNoDisponible = resumen == null)
+                        }
+                    }
                 }
         }
     }
@@ -78,14 +90,11 @@ class DetalleReservaViewModel(
     fun cancelar(motivo: String?, sesion: SesionUsuario) {
         val reserva = _estado.value.detalle?.reserva ?: return
         if (!_estado.value.puedeCancelar) return
-        val esPropia = reserva.usuarioId == sesion.usuario.id
         viewModelScope.launch {
-            val exito = reservaRepository.cancelar(
-                reservaId = reserva.id,
-                gestionadaPorId = if (esPropia) null else sesion.usuario.id,
-                observacion = motivo?.trim()?.takeIf { it.isNotEmpty() }
+            val resultado = reservaRepository.cancelar(reserva.id, motivo)
+            _mensajes.send(
+                mensajeDe(resultado, exito = "Reserva cancelada", conflicto = "No se pudo cancelar: la reserva ya terminó")
             )
-            _mensajes.send(if (exito) "Reserva cancelada" else "No se pudo cancelar: la reserva ya terminó")
         }
     }
 }

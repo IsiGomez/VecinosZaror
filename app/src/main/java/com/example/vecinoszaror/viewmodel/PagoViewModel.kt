@@ -11,6 +11,8 @@ import com.example.vecinoszaror.model.Permisos
 import com.example.vecinoszaror.model.uistate.ReservaPorPagar
 import com.example.vecinoszaror.model.SesionUsuario
 import com.example.vecinoszaror.repository.FinanzasRepository
+import com.example.vecinoszaror.repository.ResultadoFinanzas
+import com.example.vecinoszaror.repository.mensajeDeError
 import com.example.vecinoszaror.repository.ReservaRepository
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -24,7 +26,7 @@ import kotlinx.coroutines.launch
 
 /** Maneja el formulario con el que Tesorería registra pagos (o abonos) de una reserva. */
 class PagoViewModel(
-    reservaRepository: ReservaRepository,
+    private val reservaRepository: ReservaRepository,
     private val finanzasRepository: FinanzasRepository
 ) : ViewModel() {
 
@@ -43,6 +45,7 @@ class PagoViewModel(
                 finanzasRepository.observarPagos()
             ) { reservas, pagos ->
                 val pagadoPorReserva = pagos
+                    .filter { !it.devuelto }
                     .groupBy { it.reservaId }
                     .mapValues { (_, lista) -> lista.sumOf { it.monto } }
 
@@ -112,11 +115,22 @@ class PagoViewModel(
 
     fun reiniciar() {
         _estado.update { PagoUiState(reservas = it.reservas, filtroRecintoId = it.filtroRecintoId) }
+        viewModelScope.launch {
+            reservaRepository.sincronizarTodas()
+            finanzasRepository.sincronizarMovimientos()
+        }
     }
 
     fun enviar(sesion: SesionUsuario) {
         if (_estado.value.enviando || !sesion.tienePermiso(Permisos.PAGO_REGISTRAR)) return
         val datos = _estado.value
+
+        // El pago ya quedó en el servidor y solo falló el comprobante: se reintenta solo la subida
+        datos.pagoCreadoId?.let { pagoId ->
+            _estado.update { it.copy(enviando = true, errores = it.errores.copy(general = null)) }
+            viewModelScope.launch { subirComprobanteYTerminar(pagoId, datos.comprobante) }
+            return
+        }
 
         val elegida = datos.reservaSeleccionada
         val monto = datos.monto.toLongOrNull()
@@ -136,26 +150,44 @@ class PagoViewModel(
 
         _estado.update { it.copy(enviando = true) }
         viewModelScope.launch {
-            val id = finanzasRepository.registrarPago(
+            val resultado = finanzasRepository.registrarPago(
                 reservaId = elegida.detalle.reserva.id,
                 monto = monto,
                 metodo = datos.metodo,
-                registradoPorId = sesion.usuario.id,
-                comprobanteUri = datos.comprobante?.toString(),
                 observacion = datos.observacion.trim().takeIf { it.isNotEmpty() }
             )
-            if (id == null) {
-                // null: reserva no existe o ya no está vigente
+            if (resultado is ResultadoFinanzas.Guardado) {
+                subirComprobanteYTerminar(resultado.id, datos.comprobante)
+            } else {
                 _estado.update {
                     it.copy(
                         enviando = false,
-                        errores = it.errores.copy(general = "No se pudo registrar el pago. Revisa que la reserva siga vigente.")
+                        errores = it.errores.copy(general = resultado.mensajeDeError("registrar el pago"))
                     )
                 }
-            } else {
-                _estado.update { it.copy(enviando = false) }
-                _pagoRegistrado.send(Unit)
             }
         }
+    }
+
+    private suspend fun subirComprobanteYTerminar(pagoId: Long, foto: Uri?) {
+        if (foto != null) {
+            val subida = finanzasRepository.adjuntarComprobantePago(pagoId, foto)
+            if (subida !is ResultadoFinanzas.Guardado) {
+                val motivo = subida.mensajeDeError("subir el comprobante").orEmpty()
+                _estado.update {
+                    it.copy(
+                        enviando = false,
+                        pagoCreadoId = pagoId,
+                        errores = it.errores.copy(
+                            general = "El pago quedó registrado, pero el comprobante no se subió. $motivo " +
+                                    "Vuelve a intentar para reenviarlo, o quita la foto para terminar."
+                        )
+                    )
+                }
+                return
+            }
+        }
+        _estado.update { it.copy(enviando = false, pagoCreadoId = null) }
+        _pagoRegistrado.send(Unit)
     }
 }

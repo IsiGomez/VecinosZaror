@@ -212,6 +212,14 @@ private fun TarjetaPago(estado: DetalleReservaUiState) {
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text("Pago", style = MaterialTheme.typography.titleMedium)
+            if (estado.resumenNoDisponible && estado.estadoPago != EstadoPago.NO_APLICA) {
+                Text(
+                    "No se pudo consultar el estado del pago. Revisa tu conexión y vuelve a abrir la reserva.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error
+                )
+                return@Column
+            }
             FilaDato("Estado", estado.estadoPago.etiqueta())
             if (estado.devuelto > 0) {
                 FilaDato("Devuelto", formatearMonto(estado.devuelto))

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.vecinoszaror.model.uistate.DisponibilidadUiState
 import com.example.vecinoszaror.repository.RecintoRepository
 import com.example.vecinoszaror.repository.ReservaRepository
+import com.example.vecinoszaror.repository.ResultadoOcupacion
 import com.example.vecinoszaror.util.combinarFechaYHora
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,7 +23,7 @@ class DisponibilidadViewModel(
     private val _estado = MutableStateFlow(DisponibilidadUiState())
     val estado: StateFlow<DisponibilidadUiState> = _estado.asStateFlow()
 
-    // Tarea que escucha la base; se cancela cada vez que cambia el recinto o la fecha
+    // Consulta en curso; se cancela cada vez que cambia el recinto o la fecha
     private var tareaEscucha: Job? = null
 
     init {
@@ -43,7 +44,9 @@ class DisponibilidadViewModel(
         consultar()
     }
 
-    /** Si ya hay recinto y fecha, empieza a observar las reservas de ese día. */
+    fun reintentar() = consultar()
+
+    /** Si ya hay recinto y fecha, pide al servidor las reservas de ese día. */
     private fun consultar() {
         tareaEscucha?.cancel()
         val recintoId = _estado.value.recintoId
@@ -54,10 +57,17 @@ class DisponibilidadViewModel(
         val desde = combinarFechaYHora(fecha, 0)
         val hasta = combinarFechaYHora(fecha + UN_DIA_EN_MILISEGUNDOS, 0)
 
-        _estado.update { it.copy(cargando = true, ocupacion = emptyList()) }
+        _estado.update { it.copy(cargando = true, ocupacion = emptyList(), error = null) }
         tareaEscucha = viewModelScope.launch {
-            reservaRepository.observarOcupacion(recintoId, desde, hasta).collect { lista ->
-                _estado.update { it.copy(ocupacion = lista, cargando = false) }
+            when (val resultado = reservaRepository.consultarOcupacion(recintoId, desde, hasta)) {
+                is ResultadoOcupacion.Datos ->
+                    _estado.update { it.copy(ocupacion = resultado.reservas, cargando = false) }
+                ResultadoOcupacion.SinPermiso ->
+                    _estado.update { it.copy(cargando = false, error = "No tienes permiso para ver la disponibilidad") }
+                ResultadoOcupacion.SinConexion ->
+                    _estado.update { it.copy(cargando = false, error = "Sin conexión con el servidor") }
+                ResultadoOcupacion.ErrorServidor ->
+                    _estado.update { it.copy(cargando = false, error = "No se pudo consultar la disponibilidad") }
             }
         }
     }

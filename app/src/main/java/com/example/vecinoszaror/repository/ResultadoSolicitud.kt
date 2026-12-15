@@ -7,4 +7,7 @@ sealed interface ResultadoSolicitud {
     data object RecintoNoDisponible : ResultadoSolicitud
     data class CapacidadExcedida(val capacidad: Int) : ResultadoSolicitud
     data object HorarioOcupado : ResultadoSolicitud
+    data object SinPermiso : ResultadoSolicitud
+    data object SinConexion : ResultadoSolicitud
+    data object ErrorServidor : ResultadoSolicitud
 }

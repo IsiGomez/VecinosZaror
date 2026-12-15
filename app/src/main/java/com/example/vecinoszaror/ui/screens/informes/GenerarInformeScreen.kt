@@ -31,6 +31,7 @@ import com.example.vecinoszaror.model.SesionUsuario
 import com.example.vecinoszaror.ui.screens.reservas.CampoSelector
 import com.example.vecinoszaror.ui.screens.reservas.DialogoFecha
 import com.example.vecinoszaror.ui.utils.formatearFechaUtc
+import com.example.vecinoszaror.ui.screens.reservas.TextoError
 import com.example.vecinoszaror.viewmodel.GenerarInformeViewModel
 
 /** Formulario para generar el informe de un período. Queda como borrador. */
@@ -103,6 +104,8 @@ fun GenerarInformeScreen(
                 enabled = !estado.enviando,
                 modifier = Modifier.fillMaxWidth()
             )
+
+            TextoError(estado.errores.general)
 
             Button(
                 onClick = { viewModel.enviar(sesion) },

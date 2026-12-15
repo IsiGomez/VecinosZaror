@@ -4,7 +4,8 @@ package com.example.vecinoszaror.model.uistate
 data class GenerarInformeErrores(
     val titulo: String? = null,
     val inicio: String? = null,
-    val fin: String? = null
+    val fin: String? = null,
+    val general: String? = null
 ) {
     val hayErrores: Boolean
         get() = titulo != null || inicio != null || fin != null

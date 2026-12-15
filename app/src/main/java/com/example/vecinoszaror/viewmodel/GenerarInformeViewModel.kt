@@ -7,6 +7,8 @@ import com.example.vecinoszaror.model.uistate.GenerarInformeUiState
 import com.example.vecinoszaror.model.Permisos
 import com.example.vecinoszaror.model.SesionUsuario
 import com.example.vecinoszaror.repository.FinanzasRepository
+import com.example.vecinoszaror.repository.ResultadoFinanzas
+import com.example.vecinoszaror.repository.mensajeDeError
 import com.example.vecinoszaror.util.finDelDia
 import com.example.vecinoszaror.util.inicioDelDia
 import kotlinx.coroutines.channels.Channel
@@ -31,7 +33,7 @@ class GenerarInformeViewModel(
     val informeGenerado: Flow<Unit> = _informeGenerado.receiveAsFlow()
 
     fun onTituloChange(valor: String) {
-        _estado.update { it.copy(titulo = valor, errores = it.errores.copy(titulo = null)) }
+        _estado.update { it.copy(titulo = valor, errores = it.errores.copy(titulo = null, general = null)) }
     }
 
     fun onInicioChange(fechaUtc: Long) {
@@ -71,15 +73,23 @@ class GenerarInformeViewModel(
 
         _estado.update { it.copy(enviando = true) }
         viewModelScope.launch {
-            finanzasRepository.generarInforme(
+            val resultado = finanzasRepository.generarInforme(
                 titulo = datos.titulo,
                 periodoInicio = inicioDelDia(inicioUtc),
                 periodoFin = finDelDia(finUtc),
-                generadoPorId = sesion.usuario.id,
                 observaciones = datos.observaciones.trim().takeIf { it.isNotEmpty() }
             )
-            _estado.update { it.copy(enviando = false) }
-            _informeGenerado.send(Unit)
+            if (resultado is ResultadoFinanzas.Guardado) {
+                _estado.update { it.copy(enviando = false) }
+                _informeGenerado.send(Unit)
+            } else {
+                _estado.update {
+                    it.copy(
+                        enviando = false,
+                        errores = it.errores.copy(general = resultado.mensajeDeError("generar el informe"))
+                    )
+                }
+            }
         }
     }
 }

@@ -2,6 +2,7 @@ package com.example.vecinoszaror.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.vecinoszaror.model.Permisos
 import com.example.vecinoszaror.model.SesionUsuario
 import com.example.vecinoszaror.model.uistate.SolicitudReservaErrores
 import com.example.vecinoszaror.model.uistate.SolicitudReservaUiState
@@ -71,6 +72,7 @@ class SolicitudReservaViewModel(
 
     fun enviar(sesion: SesionUsuario) {
         if (_estado.value.enviando) return
+        if (!sesion.tienePermiso(Permisos.RESERVA_SOLICITAR)) return
         val datos = _estado.value
 
         val errores = validar(datos)
@@ -88,7 +90,6 @@ class SolicitudReservaViewModel(
         _estado.update { it.copy(enviando = true) }
         viewModelScope.launch {
             val resultado = reservaRepository.solicitar(
-                usuarioId = sesion.usuario.id,
                 recintoId = recintoId,
                 inicio = combinarFechaYHora(fecha, horaInicio),
                 fin = combinarFechaYHora(fecha, horaFin),
@@ -103,6 +104,9 @@ class SolicitudReservaViewModel(
                 ResultadoSolicitud.DatosInvalidos -> mostrarErrorGeneral("Revisa los datos ingresados")
                 ResultadoSolicitud.RecintoNoDisponible -> mostrarErrorGeneral("El recinto no está disponible")
                 ResultadoSolicitud.HorarioOcupado -> mostrarErrorGeneral("El recinto ya está reservado en ese horario")
+                ResultadoSolicitud.SinPermiso -> mostrarErrorGeneral("No tienes permiso para solicitar reservas")
+                ResultadoSolicitud.SinConexion -> mostrarErrorGeneral("Sin conexión con el servidor")
+                ResultadoSolicitud.ErrorServidor -> mostrarErrorGeneral("Ocurrió un error en el servidor. Intenta nuevamente")
                 is ResultadoSolicitud.CapacidadExcedida -> _estado.update {
                     it.copy(
                         enviando = false,
